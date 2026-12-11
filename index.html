@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>QithLab RM — Cek Kelengkapan Berkas Rekam Medis (100% Lokal)</title>
+  <meta name="description" content="Alat bantu skrining kelengkapan berkas rekam medis per formulir (Triase, Asesmen, CPPT, Informed Consent, Resume Medis) 100% lokal di browser, 0% upload data pasien." />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js" integrity="sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2" crossorigin="anonymous"></script>
+
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .bento-card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 1.25rem;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .font-mono-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    html.light-theme body {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    html.light-theme .bento-card {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.08);
+    }
+    html.light-theme .bg-\[\#111116\],
+    html.light-theme .bg-\[\#18181f\],
+    html.light-theme .bg-\[\#0a0a0d\] {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light-theme .text-white,
+    html.light-theme .text-zinc-100,
+    html.light-theme .text-zinc-200 {
+      color: #0f172a !important;
+    }
+    html.light-theme .text-zinc-300,
+    html.light-theme .text-zinc-400,
+    html.light-theme .text-zinc-500 {
+      color: #475569 !important;
+    }
+    html.light-theme select,
+    html.light-theme input,
+    html.light-theme textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    #rmToastHost {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-500/30 selection:text-teal-200">
+  <!-- Clinical Top Bar -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b1120]/90 border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-400/40 flex items-center justify-center text-teal-400">
+          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">QithLab <span class="text-teal-400">RM</span></h1>
+            <span class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">100% LOKAL · 0% UPLOAD</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Skrining Kelengkapan Berkas Rekam Medis Per Formulir</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnInstallPwa" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Install Offline
+        </button>
+        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i> <span id="themeToggleLabel">Tema Terang</span>
+        </button>
+        <a href="https://qithlab.my.id" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-700 text-slate-300 border border-slate-700/80 text-xs font-semibold transition">
+          QithLab Utama ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Privacy Banner -->
+  <div class="max-w-5xl mx-auto px-4 pt-4">
+    <div class="rounded-2xl bg-teal-500/10 border border-teal-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-200">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-teal-400 shrink-0"></i>
+        <span><strong>Privasi Data Pasien Terjaga:</strong> Semua pembacaan PDF, OCR scan, dan cek tinta TTD berjalan 100% di RAM perangkatmu—nol pengiriman ke server.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main RM Checker Workspace -->
+  <main class="max-w-5xl mx-auto px-4 py-5">
+        <section id="toolPanelRekamMedis" class="bento-card p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-400"></i>
+                Cek Kelengkapan Berkas Rekam Medis (Per Formulir)
+              </h2>
+              <p class="text-xs text-zinc-400 mt-1">
+                Memisahkan isi PDF RM per berkas (Triase, Asesmen Medis, Asesmen Keperawatan, CPPT, Informed Consent, Penunjang, Edukasi, Resume Medis) agar langsung terlihat berkas mana yang tidak lengkap atau belum ada, plus cek TTD tulis tangan visual &amp; OCR lokal.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                100% Lokal · Privasi Pasien
+              </span>
+              <button id="btnRmToggleCustom" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2b2b3d] text-[#a8dcff] border border-[#a8dcff]/30 transition">
+                Item Kustom (<span id="rmCustomCountBadge">0</span>)
+              </button>
+              <button id="btnRmSample" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#222230] hover:bg-[#2e2e40] text-zinc-200 border border-white/10 transition">
+                Muat Contoh
+              </button>
+              <button id="btnRmReset" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition" title="Hapus berkas & data pasien dari memori browser">
+                Bersihkan Memori
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Custom Facility Checklist Drawer -->
+          <div id="rmCustomRulesPanel" class="hidden rounded-2xl bg-[#10121a] border border-[#a8dcff]/25 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-extrabold text-white">Item Wajib Kustom Faskes (Tersimpan Lokal di Browser)</p>
+                <p class="text-[11px] text-zinc-400">Tambahkan elemen wajib khas RS/Klinik/Puskesmasmu ke berkas RM tertentu (mis. Skrining Gizi di Asesmen Keperawatan, atau No. Register di Identitas).</p>
+              </div>
+              <button id="btnRmCloseCustom" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#222230] text-zinc-300 hover:text-white transition">Tutup</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="rmCustomLabel" type="text" placeholder="Nama elemen, mis. Skrining Risiko Jatuh" class="studio-input sm:col-span-4 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500" />
+              <input id="rmCustomKeywords" type="text" placeholder="Kata kunci (pisahkan koma), mis. risiko jatuh, morse, humpty dumpty" class="studio-input sm:col-span-4 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500" />
+              <select id="rmCustomDocType" class="studio-input sm:col-span-3 rounded-xl px-2.5 py-2 text-xs text-zinc-100">
+                <option value="triase">Berkas: Triase IGD</option>
+                <option value="asesmen_medis">Berkas: Asesmen Awal Medis</option>
+                <option value="asesmen_keperawatan">Berkas: Asesmen Keperawatan</option>
+                <option value="cppt">Berkas: CPPT / SOAP</option>
+                <option value="resume_medis" selected>Berkas: Resume Medis</option>
+                <option value="identitas_sep">Berkas: Identitas &amp; SEP</option>
+                <option value="informed_consent">Berkas: Informed Consent</option>
+                <option value="penunjang">Berkas: Hasil Penunjang</option>
+                <option value="tindakan_op">Berkas: Laporan Tindakan/Op</option>
+                <option value="edukasi">Berkas: Edukasi Pasien</option>
+              </select>
+              <button id="btnRmAddCustom" type="button" class="sm:col-span-1 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold px-3 py-2 transition">+ Add</button>
+            </div>
+            <div id="rmCustomRulesList" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Input & Preset Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 space-y-3">
+              <div>
+                <label for="rmFormType" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Paket Berkas Layanan</label>
+                <select id="rmFormType" class="studio-input w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold text-zinc-100">
+                  <option value="ranap">Rawat Inap (Identitas, Triase, Asesmen Medis, Keperawatan, CPPT, Edukasi, Resume)</option>
+                  <option value="igd">IGD / Gawat Darurat (Identitas, Triase, Asesmen Medis, Keperawatan, Resume IGD)</option>
+                  <option value="bpjs">Klaim BPJS / INA-CBGs (SEP, Asesmen Medis, CPPT, Penunjang, Resume + ICD)</option>
+                  <option value="rajal">Rawat Jalan / Poliklinik (Identitas, Asesmen Medis / SOAP, Penunjang, Kontrol)</option>
+                </select>
+              </div>
+
+              <label for="rmFileInput" class="block rounded-2xl border border-dashed border-emerald-400/35 bg-[#101318] hover:bg-[#131920] hover:border-emerald-400/65 p-4 text-center cursor-pointer transition">
+                <input id="rmFileInput" type="file" multiple accept=".pdf,.txt,.csv,.json,application/pdf,text/plain" class="hidden" />
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 inline-flex items-center justify-center mb-2">
+                  <i data-lucide="file-search" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs font-bold text-white">Pilih 1 PDF Bundel RM atau Banyak PDF (Mode Batch)</p>
+                <p id="rmFileStatus" class="text-[11px] text-zinc-400 mt-1">Otomatis mendeteksi berkas per halaman · 0% upload ke server</p>
+              </label>
+
+              <div id="rmScanWarning" class="hidden rounded-xl bg-amber-500/10 border border-amber-400/35 p-3 text-[11px] text-amber-200 leading-relaxed space-y-2">
+                <div>
+                  <p class="font-bold text-amber-300">PDF Terdeteksi Hasil Scan (Tanpa Lapisan Teks)</p>
+                  <p class="mt-0.5">Jalankan OCR lokal untuk membaca isi tiap halaman, atau atur label jenis berkas tiap halaman &amp; tarik kotak TTD tulis tangan secara manual di pratinjau halaman.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="btnRmRunOcr" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0a0a0d] transition">
+                    <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+                    Baca Teks Scan (OCR Lokal)
+                  </button>
+                  <span id="rmOcrProgress" class="text-[10px] font-mono-code text-amber-200"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <label for="rmTextInput" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Teks Dokumen / Hasil Ekstraksi Per Halaman</label>
+                <span id="rmCharMeta" class="text-[10px] font-mono-code text-zinc-500">0 karakter · 0 baris</span>
+              </div>
+              <textarea id="rmTextInput" rows="7" placeholder="Unggah PDF Rekam Medis di kiri (otomatis dipisah per halaman & jenis berkas), atau tempel teks berkas RM di sini..." class="studio-input w-full flex-1 rounded-xl p-3 text-xs font-mono-code text-zinc-200 placeholder-zinc-500 leading-relaxed resize-y"></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+                  <input id="rmMaskPrivacy" type="checkbox" checked class="rounded accent-emerald-400" />
+                  Sensor Nama/No.RM saat salin &amp; ekspor
+                </label>
+                <button id="btnRmAnalyze" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold transition">
+                  <i data-lucide="scan-search" class="w-4 h-4"></i>
+                  Cek Kelengkapan Berkas
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Batch Mode Rekapitulasi Table (appears when 2+ files uploaded) -->
+          <div id="rmBatchArea" class="hidden rounded-2xl bg-[#101017] border border-emerald-500/25 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+                  <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
+                  Rekapitulasi Cek Massal (Batch PDF)
+                </h3>
+                <p id="rmBatchMeta" class="text-[11px] text-zinc-400 mt-0.5"></p>
+              </div>
+              <button id="btnRmExportBatchCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-2 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Unduh Rekap Batch (CSV)
+              </button>
+            </div>
+            <div id="rmBatchStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            <div class="overflow-x-auto rounded-xl border border-[#222230]">
+              <table class="w-full text-left text-[11px]">
+                <thead class="bg-[#161621] text-zinc-400 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-3 py-2">File PDF</th>
+                    <th class="px-3 py-2">Skor</th>
+                    <th class="px-3 py-2">Berkas Kurang / Tidak Ada</th>
+                    <th class="px-3 py-2">TTD Tulis</th>
+                    <th class="px-3 py-2 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="rmBatchTbody" class="divide-y divide-[#1f1f2b] text-zinc-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- PDF Visual Preview Strip (with per-page Berkas selector + Zoom/TTD Crop) -->
+          <div id="rmPdfPreviewWrap" class="hidden rounded-2xl bg-[#101016] border border-[#242432] p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-zinc-300">Pemetaan Halaman PDF → Jenis Berkas (Klik gambar untuk Zoom &amp; pilih kotak TTD tulis tangan)</span>
+              <span id="rmPdfPageInfo" class="text-[10px] font-mono-code text-zinc-500"></span>
+            </div>
+            <div id="rmPdfPreviewStrip" class="flex gap-3 overflow-x-auto pb-1.5"></div>
+          </div>
+
+          <!-- Analysis Results Container -->
+          <div id="rmResultArea" class="hidden space-y-4 pt-2 border-t border-[#222230]">
+            <!-- Overall Score + Berkas Summary Counters -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+              <div class="lg:col-span-4 rounded-2xl bg-[#111118] border border-[#262636] p-4 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Kelengkapan Bundel RM</span>
+                  <span id="rmGradeBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">LENGKAP</span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span id="rmScorePercent" class="text-4xl font-black text-white tracking-tight">0%</span>
+                  <span id="rmScoreRatio" class="text-xs font-mono-code text-zinc-400">0/0 berkas lengkap</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-[#222230] overflow-hidden">
+                  <div id="rmScoreBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
+                </div>
+                <p id="rmSummaryLine" class="text-[11px] text-zinc-400 leading-snug"></p>
+              </div>
+
+              <div id="rmDocSummaryStats" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            </div>
+
+            <!-- Peta Kelengkapan Berkas RM (Separated Cards: Triase, Asesmen Medis, Keperawatan, CPPT, Resume, dll.) -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-200">Pembagian Status Per Berkas RM</h3>
+                  <p class="text-[11px] text-zinc-400">Klik kartu berkas mana saja untuk fokus melihat rincian kekurangan di berkas tersebut.</p>
+                </div>
+                <button id="btnRmClearDocFocus" type="button" class="hidden text-[11px] font-bold px-3 py-1 rounded-full bg-[#222230] hover:bg-[#303044] text-[#d8ff4f] border border-[#d8ff4f]/30 transition">
+                  Tampilkan Semua Berkas
+                </button>
+              </div>
+              <div id="rmDocsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Anomali & Typo Logic Checker Alert Box -->
+            <div id="rmAnomalyBox" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+                <p class="text-xs font-extrabold text-rose-300">Peringatan Anomali &amp; Potensi Salah Ketik (Cek Logika)</p>
+              </div>
+              <ul id="rmAnomalyList" class="space-y-1 text-[11px] text-rose-100 list-disc pl-5"></ul>
+            </div>
+
+            <!-- Pemeriksaan TTD Tulis Tangan Visual (Tanpa TTE) -->
+            <div id="rmTtdInspectCard" class="hidden rounded-2xl bg-[#111118] border border-[#2a2a3c] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <div id="rmTtdCropWrap" class="hidden shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white p-1 shadow">
+                  <img id="rmTtdCropImg" alt="Potongan area TTD tulis tangan" class="h-20 w-auto max-w-[180px] object-contain block" />
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Cek TTD Tulis Tangan</span>
+                    <select id="rmTtdDocSelect" class="studio-input rounded-lg px-2 py-0.5 text-[11px] font-bold text-zinc-100"></select>
+                    <span id="rmTtdStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERDETEKSI</span>
+                  </div>
+                  <p id="rmTtdDetailText" class="text-xs text-zinc-200 leading-relaxed"></p>
+                  <p id="rmTtdMetricText" class="text-[10px] font-mono-code text-zinc-400"></p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button id="btnRmOpenTtdPicker" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2c2c3e] text-[#a8dcff] border border-[#a8dcff]/30 transition">
+                  Pilih Area TTD
+                </button>
+                <button id="btnRmConfirmTtdYes" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-500/35 transition">
+                  Konfirmasi TTD Ada
+                </button>
+                <button id="btnRmConfirmTtdNo" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/35 transition">
+                  Belum TTD
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter & Export Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-1.5" id="rmFilterGroup">
+                <button type="button" data-rm-filter="all" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d] transition">Semua Berkas</button>
+                <button type="button" data-rm-filter="issue" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f] transition">Tidak Lengkap / Tidak Ada</button>
+                <button type="button" data-rm-filter="complete" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f] transition">Lengkap</button>
+                <span id="rmActiveDocBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnRmCopyReport" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#c7a7ff]/15 hover:bg-[#c7a7ff] text-[#c7a7ff] hover:text-[#0a0a0d] border border-[#c7a7ff]/30 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  Salin Ringkasan
+                </button>
+                <button id="btnRmExportPdf" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-400 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-400/35 transition">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  Simpan Laporan PDF
+                </button>
+                <button id="btnRmExportCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#222230] hover:bg-[#2d2d40] text-zinc-100 border border-white/10 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-[#d8ff4f]"></i>
+                  Unduh Laporan CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- Detailed Per-Berkas Audit Sections -->
+            <div id="rmChecklistContainer" class="space-y-3"></div>
+
+            <p class="text-[10px] text-zinc-500 leading-relaxed">
+              Catatan: Hasil ini merupakan alat bantu skrining kelengkapan berkas rekam medis di perangkat lokal dan tidak menggantikan verifikasi klinis maupun audit resmi petugas PMIK/DPJP. Kamu bisa mengubah pemetaan halaman, menandai berkas opsional sebagai wajib, atau mengklik tombol status pada tiap item untuk konfirmasi manual.
+            </p>
+          </div>
+        </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto px-4 pb-8 pt-2 text-center text-[11px] text-slate-500">
+    QithLab RM (<span class="font-mono-code text-teal-400">rm.qithlab.my.id</span>) · Alat bantu skrining lokal petugas PMIK/faskes · 0% Upload Data Pasien
+  </footer>
+
+  <div id="rmToastHost"></div>
+
+  <script>
+    // Fix PDF.js worker path
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+
+    // Minimal toast helper for standalone RM app
+    function showToast(msg, type) {
+      const host = document.getElementById('rmToastHost');
+      if (!host) return;
+      const el = document.createElement('div');
+      const cls = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+        : type === 'success'
+          ? 'bg-teal-950/95 border-teal-400/60 text-teal-100'
+          : 'bg-slate-900/95 border-slate-600 text-slate-100';
+      el.className = 'px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl max-w-sm ' + cls;
+      el.textContent = String(msg || '');
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    // Theme toggle
+    (function initTheme() {
+      const btn = document.getElementById('btnThemeToggle');
+      const lbl = document.getElementById('themeToggleLabel');
+      const apply = (mode) => {
+        const isLight = mode === 'light';
+        document.documentElement.classList.toggle('light-theme', isLight);
+        if (lbl) lbl.textContent = isLight ? 'Tema Gelap' : 'Tema Terang';
+      };
+      try { apply(localStorage.getItem('qithlab_rm_theme') || 'dark'); } catch (_) {}
+      if (btn) btn.addEventListener('click', () => {
+        const next = document.documentElement.classList.contains('light-theme') ? 'dark' : 'light';
+        apply(next);
+        try { localStorage.setItem('qithlab_rm_theme', next); } catch (_) {}
+      });
+    })();
+
+    // PWA Install & Service Worker
+    (function initPwa() {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      let deferredPrompt = null;
+      const btn = document.getElementById('btnInstallPwa');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btn) { btn.classList.remove('hidden'); btn.classList.add('inline-flex'); }
+      });
+      if (btn) btn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btn.classList.add('hidden');
+      });
+    })();
+
+    // Render Lucide icons
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+
+      // =========================================================
+      // TOOL 15: CEK KELENGKAPAN BERKAS REKAM MEDIS (PER FORMULIR — 100% LOKAL)
+      // =========================================================
+      (function initRekamMedisTool() {
+        const formTypeEl = document.getElementById('rmFormType');
+        const fileInputEl = document.getElementById('rmFileInput');
+        const fileStatusEl = document.getElementById('rmFileStatus');
+        const scanWarnEl = document.getElementById('rmScanWarning');
+        const btnRunOcr = document.getElementById('btnRmRunOcr');
+        const ocrProgressEl = document.getElementById('rmOcrProgress');
+        const textInputEl = document.getElementById('rmTextInput');
+        const charMetaEl = document.getElementById('rmCharMeta');
+        const maskPrivacyEl = document.getElementById('rmMaskPrivacy');
+        const btnSample = document.getElementById('btnRmSample');
+        const btnReset = document.getElementById('btnRmReset');
+        const btnAnalyze = document.getElementById('btnRmAnalyze');
+        const pdfPreviewWrap = document.getElementById('rmPdfPreviewWrap');
+        const pdfPreviewStrip = document.getElementById('rmPdfPreviewStrip');
+        const pdfPageInfo = document.getElementById('rmPdfPageInfo');
+        const resultArea = document.getElementById('rmResultArea');
+        const gradeBadge = document.getElementById('rmGradeBadge');
+        const scorePercentEl = document.getElementById('rmScorePercent');
+        const scoreRatioEl = document.getElementById('rmScoreRatio');
+        const scoreBarEl = document.getElementById('rmScoreBar');
+        const summaryLineEl = document.getElementById('rmSummaryLine');
+        const docSummaryStatsEl = document.getElementById('rmDocSummaryStats');
+        const docsGridEl = document.getElementById('rmDocsGrid');
+        const btnClearDocFocus = document.getElementById('btnRmClearDocFocus');
+        const activeDocBadge = document.getElementById('rmActiveDocBadge');
+        const checklistEl = document.getElementById('rmChecklistContainer');
+        const btnCopyReport = document.getElementById('btnRmCopyReport');
+        const btnExportCsv = document.getElementById('btnRmExportCsv');
+        const filterBtns = Array.from(document.querySelectorAll('.rm-filter-btn'));
+
+        // Anomaly box
+        const anomalyBox = document.getElementById('rmAnomalyBox');
+        const anomalyList = document.getElementById('rmAnomalyList');
+
+        // TTD Tulis Tangan Visual Inspector
+        const ttdInspectCard = document.getElementById('rmTtdInspectCard');
+        const ttdDocSelect = document.getElementById('rmTtdDocSelect');
+        const ttdCropWrap = document.getElementById('rmTtdCropWrap');
+        const ttdCropImg = document.getElementById('rmTtdCropImg');
+        const ttdStatusBadge = document.getElementById('rmTtdStatusBadge');
+        const ttdDetailText = document.getElementById('rmTtdDetailText');
+        const ttdMetricText = document.getElementById('rmTtdMetricText');
+        const btnOpenTtdPicker = document.getElementById('btnRmOpenTtdPicker');
+        const btnConfirmTtdYes = document.getElementById('btnRmConfirmTtdYes');
+        const btnConfirmTtdNo = document.getElementById('btnRmConfirmTtdNo');
+
+        // Batch Mode
+        const batchArea = document.getElementById('rmBatchArea');
+        const batchMeta = document.getElementById('rmBatchMeta');
+        const batchStats = document.getElementById('rmBatchStats');
+        const batchTbody = document.getElementById('rmBatchTbody');
+        const btnExportBatchCsv = document.getElementById('btnRmExportBatchCsv');
+
+        // Custom Facility Rules
+        const btnToggleCustom = document.getElementById('btnRmToggleCustom');
+        const btnCloseCustom = document.getElementById('btnRmCloseCustom');
+        const customPanel = document.getElementById('rmCustomRulesPanel');
+        const customCountBadge = document.getElementById('rmCustomCountBadge');
+        const customLabelInput = document.getElementById('rmCustomLabel');
+        const customKeywordsInput = document.getElementById('rmCustomKeywords');
+        const customDocTypeInput = document.getElementById('rmCustomDocType');
+        const btnAddCustom = document.getElementById('btnRmAddCustom');
+        const customRulesListEl = document.getElementById('rmCustomRulesList');
+
+        // Zoom + Manual TTD Crop Modal
+        const zoomModal = document.getElementById('rmPdfZoomModal');
+        const zoomTitle = document.getElementById('rmPdfZoomTitle');
+        const zoomCanvas = document.getElementById('rmPdfZoomCanvas');
+        const zoomDragBox = document.getElementById('rmPdfDragBox');
+        const zoomStatus = document.getElementById('rmPdfZoomStatus');
+        const btnCloseZoom = document.getElementById('btnRmCloseZoom');
+
+        if (!textInputEl || !btnAnalyze) return;
+
+        const CUSTOM_RULES_KEY = 'qithlab_rm_custom_rules_v2';
+        let rmCustomRules = [];
+        try {
+          const saved = localStorage.getItem(CUSTOM_RULES_KEY);
+          if (saved) rmCustomRules = JSON.parse(saved) || [];
+        } catch (_) {}
+
+        let rmCurrentPages = []; // [{ pageNum, text, docType }]
+        let rmDocEvaluations = []; // evaluated berkas objects
+        let rmLastAnomalies = [];
+        let rmActiveFilter = 'all'; // 'all' | 'issue' | 'complete'
+        let rmFocusedDocId = null; // null or docType id
+        let rmCurrentFileName = 'Teks Manual';
+        let rmDocSigMap = {}; // { [docId]: { visualStatus, inkRatio, inkSpread, cropDataUrl, pageNum, hint } }
+        let rmActiveTtdDocId = null;
+        let rmOptionalRequiredOverrides = {}; // { [docId]: true }
+        let rmActivePdfDoc = null;
+        let rmZoomPageNum = 1;
+        let rmZoomTargetDocId = null;
+        let rmBatchRecords = [];
+        let rmActiveBatchIndex = -1;
+
+        const PLACEHOLDER_RE = /^(\s*[-–—_=.*•:/\\|]*\s*|\s*(n\/a|na|tidak\s+ada\s+data|kosong|belum\s+diisi|tbd|xxx|\.{2,})\s*)$/i;
+        const NEXT_LABEL_RE = /^(no\.?\s*rm|no\.?\s*sep|nama|tgl|tanggal|umur|usia|jenis\s+kelamin|alamat|nik|keluhan|anamnesis|pemeriksaan|tanda\s+vital|diagnosis|diagnosa|icd|terapi|obat|tindakan|alergi|edukasi|kondisi|dokter|dpjp|tanda\s+tangan|ttd)\b/i;
+
+        function cleanVal(val) {
+          return (val || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function escapeHtmlSafe(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function isMeaningfulValue(val, allowSingleChar = false) {
+          const v = cleanVal(val);
+          if (!v || (!allowSingleChar && v.length < 2)) return false;
+          if (PLACEHOLDER_RE.test(v)) return false;
+          if (NEXT_LABEL_RE.test(v) && v.includes(':')) return false;
+          return true;
+        }
+
+        function findLabeledField(lines, labelRegex, valueValidator, allowSingleChar = false) {
+          let labelOnlyHit = null;
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const m = line.match(labelRegex);
+            if (!m) continue;
+            const afterRaw = line.slice(m.index + m[0].length).replace(/^[\s:=\-–—]+/, '').trim();
+            let candidate = afterRaw;
+            if (!candidate && i + 1 < lines.length) {
+              const nextLine = lines[i + 1].trim();
+              if (nextLine && !NEXT_LABEL_RE.test(nextLine)) {
+                candidate = nextLine;
+              }
+            }
+            if (isMeaningfulValue(candidate, allowSingleChar)) {
+              if (!valueValidator || valueValidator(candidate)) {
+                return { status: 'complete', evidence: cleanVal(line).slice(0, 120), note: '' };
+              }
+              labelOnlyHit = { status: 'review', evidence: cleanVal(line).slice(0, 120), note: 'Label ditemukan, namun format isian perlu dicek ulang.' };
+            } else if (!labelOnlyHit) {
+              labelOnlyHit = { status: 'review', evidence: cleanVal(line).slice(0, 120), note: 'Label kolom ada, tetapi isian tampak kosong atau hanya strip.' };
+            }
+          }
+          return labelOnlyHit || { status: 'missing', evidence: '', note: 'Elemen wajib belum terdeteksi di berkas ini.' };
+        }
+
+        const MONTH_MAP = {
+          jan: 0, januari: 0, feb: 1, februari: 1, mar: 2, maret: 2, apr: 3, april: 3,
+          mei: 4, may: 4, jun: 5, juni: 5, jul: 6, juli: 6, agu: 7, ags: 7, agustus: 7, aug: 7,
+          sep: 8, september: 8, okt: 9, oktober: 9, oct: 9, nov: 10, november: 10, des: 11, desember: 11, dec: 11
+        };
+
+        function parseIndoDate(str) {
+          if (!str) return null;
+          let m = str.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/);
+          if (m) {
+            const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+            return Number.isNaN(d.getTime()) ? null : d;
+          }
+          m = str.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+          if (m) {
+            const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            return Number.isNaN(d.getTime()) ? null : d;
+          }
+          m = str.match(/\b(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})\b/);
+          if (m) {
+            const mo = MONTH_MAP[m[2].toLowerCase()];
+            if (mo !== undefined) {
+              const d = new Date(Number(m[3]), mo, Number(m[1]));
+              return Number.isNaN(d.getTime()) ? null : d;
+            }
+          }
+          return null;
+        }
+
+        // Reusable field checkers
+        function checkIdentitasRingkas(raw, lines) {
+          const rm = findLabeledField(lines, /\b(no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)\b/i, (v) => /\d{3,}/.test(v));
+          const nama = findLabeledField(lines, /\b(nama\s*pasien|nama\s*lengkap|nama)\b/i, (v) => /[a-zA-Z]{2,}/.test(v) && !/^(dokter|dpjp|perawat|bidan)/i.test(v));
+          if (rm.status === 'complete' && nama.status === 'complete') {
+            return { status: 'complete', evidence: `${rm.evidence} | ${nama.evidence}`, note: '' };
+          }
+          if (rm.status === 'complete' || nama.status === 'complete') {
+            const miss = rm.status !== 'complete' ? 'No. RM' : 'Nama Pasien';
+            return { status: 'review', evidence: rm.evidence || nama.evidence, note: `${miss} belum terbaca di berkas ini.` };
+          }
+          return { status: 'missing', evidence: '', note: 'Identitas pasien (No. RM & Nama) belum tertulis di berkas ini.' };
+        }
+
+        function checkTtvField(raw) {
+          const found = [];
+          const td = raw.match(/\b(?:td|tekanan\s*darah|tensi)[\s:=]*(\d{2,3}\s*\/\s*\d{2,3})\s*(?:mmhg)?/i) || raw.match(/\b(\d{2,3}\/\d{2,3})\s*mmhg\b/i);
+          const nadi = raw.match(/\b(?:nadi|hr|heart\s*rate|n\b)[\s:=]*(\d{2,3})\s*(?:x\/m|x\/mnt|bpm|kali)?/i);
+          const suhu = raw.match(/\b(?:suhu|temp|temperatur|t\b|s\b)[\s:=]*(3[4-9](?:[.,]\d)?|4[0-2](?:[.,]\d)?)\s*(?:°?c|celcius)?/i);
+          const rr = raw.match(/\b(?:rr|napas|nafas|respirasi|pernapasan)[\s:=]*(\d{1,2})\s*(?:x\/m|x\/mnt|kali)?/i);
+          const spo2 = raw.match(/\b(?:spo2|saturasi)[\s:=]*(\d{2,3})\s*%?/i);
+          if (td) found.push(`TD ${td[1]}`);
+          if (nadi) found.push(`Nadi ${nadi[1]}`);
+          if (suhu) found.push(`Suhu ${suhu[1]}°C`);
+          if (rr) found.push(`RR ${rr[1]}`);
+          if (spo2) found.push(`SpO2 ${spo2[1]}%`);
+          if (found.length >= 3) return { status: 'complete', evidence: found.join(' · '), note: '' };
+          if (found.length >= 1) {
+            const miss = [!td && 'TD', !nadi && 'Nadi', !suhu && 'Suhu', !rr && 'RR'].filter(Boolean);
+            return { status: 'review', evidence: found.join(' · '), note: `Tanda vital baru sebagian. Belum terbaca: ${miss.join(', ')}.` };
+          }
+          return { status: 'missing', evidence: '', note: 'Belum ditemukan angka Tanda Vital (TD, Nadi, Suhu, RR).' };
+        }
+
+        function checkTtdTulisTangan(raw, lines, sigInfo, roleLabel) {
+          if (sigInfo && sigInfo.visualStatus === 'ink_found') {
+            return {
+              status: 'complete',
+              evidence: `Goresan tinta TTD tulis tangan terdeteksi di Hal ${sigInfo.pageNum} (tinta ${(sigInfo.inkRatio * 100).toFixed(1)}%).`,
+              note: 'Verifikasi cepat lewat potongan area TTD di panel atas.'
+            };
+          }
+          if (sigInfo && sigInfo.visualStatus === 'ink_borderline') {
+            return {
+              status: 'review',
+              evidence: `Goresan tipis terdeteksi di area TTD Hal ${sigInfo.pageNum} (tinta ${(sigInfo.inkRatio * 100).toFixed(1)}%).`,
+              note: 'Cek visual atau klik "Pilih Area TTD" untuk mengarahkan kotak tepat ke tanda tangan.'
+            };
+          }
+          if (sigInfo && sigInfo.visualStatus === 'ink_empty') {
+            return {
+              status: 'missing',
+              evidence: `Area TTD Hal ${sigInfo.pageNum} tampak kosong (tinta ${(sigInfo.inkRatio * 100).toFixed(2)}%).`,
+              note: `Belum terlihat goresan tinta TTD ${roleLabel}. Klik "Pilih Area TTD" jika posisi TTD di formulir berbeda.`
+            };
+          }
+          const ttd = findLabeledField(lines, /\b(tanda\s*tangan|ttd|paraf|pengesahan)\b/i);
+          if (ttd.status === 'complete') return ttd;
+          if (ttd.status === 'review') return { status: 'review', evidence: ttd.evidence, note: `Kolom TTD ${roleLabel} ada; unggah PDF atau cek visual untuk memastikan sudah ditandatangani.` };
+          return { status: 'missing', evidence: '', note: `Belum terlihat TTD tulis tangan ${roleLabel}. Unggah PDF untuk cek goresan tinta visual.` };
+        }
+
+        // 10 Separated RM Document Categories (Berkas RM)
+        const RM_DOC_TYPES = [
+          {
+            id: 'identitas_sep',
+            name: 'Identitas, Pendaftaran & SEP',
+            shortName: 'Identitas / SEP',
+            color: '#38bdf8',
+            needsTtd: true,
+            titleRe: /\b(identitas\s*pasien|ringkasan\s*masuk\s*(?:dan|&)\s*keluar|general\s*consent|persetujuan\s*umum|surat\s*eligibilitas\s*peserta|\bsep\b\s*bpjs|formulir\s*pendaftaran)\b/i,
+            bodyKeywords: [/\bno\.?\s*sep\b/i, /\bgeneral\s*consent\b/i, /\bpersetujuan\s*umum\b/i, /\bpenanggung\s*jawab\b/i, /\bkartu\s*bpjs\b/i, /\balamat\b/i, /\bnik\b/i],
+            rules: [
+              {
+                id: 'id_no_rm',
+                label: 'Nomor Rekam Medis (No. RM)',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)\b/i, (v) => /\d{3,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const fb = raw.match(/\b(?:rm|mrn)[\s:\-#]*([0-9]{2,4}[-.\s]?[0-9]{2,4}(?:[-.\s]?[0-9]{2,4})?)\b/i);
+                  return fb ? { status: 'complete', evidence: fb[0], note: '' } : r;
+                }
+              },
+              {
+                id: 'id_nama',
+                label: 'Nama Lengkap Pasien',
+                check: (raw, lines) => findLabeledField(lines, /\b(nama\s*pasien|nama\s*lengkap|nama)\b/i, (v) => /[a-zA-Z]{2,}/.test(v) && !/^(dokter|dpjp|perawat|bidan)/i.test(v))
+              },
+              {
+                id: 'id_ttl_jk',
+                label: 'Tanggal Lahir / Umur & Jenis Kelamin',
+                check: (raw, lines) => {
+                  const ttl = findLabeledField(lines, /\b(tanggal\s*lahir|tgl\.?\s*lahir|ttl|dob|umur|usia)\b/i, (v) => /\d/.test(v));
+                  const jk = findLabeledField(lines, /\b(jenis\s*kelamin|kelamin|j\.?\s*k\.?|sex|gender)\b/i, (v) => /(laki|perempuan|pria|wanita|\bl\b|\bp\b)/i.test(v), true);
+                  if (ttl.status === 'complete' && jk.status === 'complete') return { status: 'complete', evidence: `${ttl.evidence} | ${jk.evidence}`, note: '' };
+                  if (ttl.status === 'complete' || jk.status === 'complete') return { status: 'review', evidence: ttl.evidence || jk.evidence, note: ttl.status !== 'complete' ? 'Tanggal lahir/umur belum terbaca.' : 'Jenis kelamin belum terbaca.' };
+                  return { status: 'missing', evidence: '', note: 'Tanggal lahir/umur & jenis kelamin belum ditemukan.' };
+                }
+              },
+              {
+                id: 'id_sep',
+                label: 'No. SEP / Kartu BPJS (Khusus Paket BPJS)',
+                onlyPackages: ['bpjs'],
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(no\.?\s*sep|nomor\s*sep|sep\s*bpjs|no\.?\s*kartu\s*bpjs|no\.?\s*bpjs|no\.?\s*jkn)\b/i, (v) => /[0-9A-Z]{8,}/i.test(v));
+                  if (r.status === 'complete') return r;
+                  const sep = raw.match(/\b\d{4}[Rr]\d{3}\d{4}[Vv]\d{6}\b|\b\d{13}\b/);
+                  return sep ? { status: 'complete', evidence: `Nomor BPJS/SEP: ${sep[0]}`, note: '' } : r;
+                }
+              },
+              {
+                id: 'id_ttd_pasien',
+                label: 'TTD Tulis Pasien / Keluarga (General Consent)',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Pasien/Keluarga')
+              }
+            ]
+          },
+          {
+            id: 'triase',
+            name: 'Berkas Triase IGD',
+            shortName: 'Triase IGD',
+            color: '#f43f5e',
+            needsTtd: true,
+            titleRe: /\b(formulir\s*triase|lembar\s*triase|triase\s*igd|triage\s*(?:igd|sheet|form|gawat)|pengkajian\s*triase|asses?men\s*triase)\b/i,
+            bodyKeywords: [/\b(triase|triage)\b/i, /\b(merah|kuning|hijau|hitam)\b/i, /\b(prioritas\s*[1-4]|ats\s*[1-5]|esi\s*[1-5])\b/i, /\bcara\s*datang\b/i, /\bairway|breathing|circulation\b/i],
+            rules: [
+              { id: 'tr_identitas', label: 'Identitas Pasien (No. RM & Nama)', check: checkIdentitasRingkas },
+              {
+                id: 'tr_waktu',
+                label: 'Tanggal & Jam Datang / Triase',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(tanggal|tgl|waktu\s*datang|jam\s*datang|jam\s*triase|waktu\s*triase)\b/i, (v) => /\d/.test(v));
+                  if (r.status === 'complete') return r;
+                  const dt = raw.match(/\b\d{1,2}[:.]\d{2}\s*(?:wib|wita|wit)?\b/i);
+                  return dt ? { status: 'complete', evidence: dt[0], note: '' } : r;
+                }
+              },
+              {
+                id: 'tr_kategori',
+                label: 'Kategori / Prioritas Triase (Merah/Kuning/Hijau/ATS)',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(triase|triage|prioritas|kategori|esi|ats|level\s*triase)\b/i, (v) => /(merah|kuning|hijau|hitam|prioritas|p[1-4]|esi|ats|emergen|urgen|resusitasi)/i.test(v));
+                  if (r.status === 'complete') return r;
+                  const m = raw.match(/\b(triase\s*(?:merah|kuning|hijau|hitam)|prioritas\s*[1-4]|ats\s*[1-5]|esi\s*[1-5]|zona\s*(?:merah|kuning|hijau))\b/i);
+                  return m ? { status: 'complete', evidence: m[0], note: '' } : r;
+                }
+              },
+              {
+                id: 'tr_keluhan',
+                label: 'Keluhan Utama / Alasan Datang',
+                check: (raw, lines) => findLabeledField(lines, /\b(keluhan\s*utama|keluhan|alasan\s*datang|anamnesis\s*singkat)\b/i, (v) => v.length >= 4)
+              },
+              { id: 'tr_ttv', label: 'Tanda Vital Awal (TD, Nadi, Suhu, RR)', check: (raw) => checkTtvField(raw) },
+              {
+                id: 'tr_ttd',
+                label: 'Nama & TTD Tulis Petugas Triase',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Petugas Triase')
+              }
+            ]
+          },
+          {
+            id: 'asesmen_medis',
+            name: 'Asesmen Awal Medis',
+            shortName: 'Asesmen Medis',
+            color: '#d8ff4f',
+            needsTtd: true,
+            titleRe: /\b(asesmen\s*(?:awal\s*)?medis|asses?ment\s*(?:awal\s*)?medis|pengkajian\s*(?:awal\s*)?medis|pemeriksaan\s*awal\s*dokter|asesmen\s*dokter)\b/i,
+            bodyKeywords: [/\banamnesis|keluhan\s*utama\b/i, /\briwayat\s*penyakit\b/i, /\bpemeriksaan\s*fisik\b/i, /\bdiagnosis\s*kerja|diagnosa\s*kerja\b/i, /\brencana\s*terapi|tatalaksana\b/i, /\briwayat\s*alergi\b/i],
+            rules: [
+              { id: 'am_identitas', label: 'Identitas Pasien (No. RM & Nama)', check: checkIdentitasRingkas },
+              {
+                id: 'am_anamnesis',
+                label: 'Anamnesis / Keluhan Utama & RPS',
+                check: (raw, lines) => findLabeledField(lines, /\b(keluhan\s*utama|anamnesis|anamnesa|riwayat\s*penyakit\s*sekarang|rps|subjektif|s\s*:)\b/i, (v) => v.length >= 4)
+              },
+              {
+                id: 'am_alergi',
+                label: 'Riwayat Alergi Obat / Makanan',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(riwayat\s*alergi|alergi\s*obat|alergi)\b/i, (v) => /[a-zA-Z]{2,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const noA = raw.match(/\b(tidak\s*ada\s*alergi|alergi\s*disangkal)\b/i);
+                  return noA ? { status: 'complete', evidence: noA[0], note: '' } : r;
+                }
+              },
+              { id: 'am_ttv', label: 'Pemeriksaan Fisik & Tanda Vital', check: (raw) => checkTtvField(raw) },
+              {
+                id: 'am_diag',
+                label: 'Diagnosis Kerja / Utama',
+                check: (raw, lines) => findLabeledField(lines, /\b(diagnosis\s*kerja|diagnosa\s*kerja|diagnosis\s*utama|diagnosa\s*utama|diagnosis|diagnosa|asesmen|a\s*:)\b/i, (v) => /[a-zA-Z]{3,}/.test(v))
+              },
+              {
+                id: 'am_terapi',
+                label: 'Rencana Terapi / Tindakan',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(rencana\s*terapi|terapi|tatalaksana|pengobatan|instruksi|plan|p\s*:)\b/i, (v) => v.length >= 4);
+                  if (r.status === 'complete') return r;
+                  const med = raw.match(/\b(paracetamol|amoxicillin|omeprazole|infus|rl\s*\d|nacl|ivfd|tab|mg|ml|inj)\b/i);
+                  return med ? { status: 'complete', evidence: `Terapi terdeteksi (${med[0]})`, note: '' } : r;
+                }
+              },
+              {
+                id: 'am_dokter',
+                label: 'Nama Terang Dokter Pemeriksa / DPJP',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(dpjp|dokter\s*pemeriksa|dokter\s*penanggung\s*jawab|nama\s*dokter|dokter)\b/i, (v) => /[a-zA-Z]{3,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const doc = raw.match(/\bdrg?\.?\s+[A-Z][a-zA-Z.,\s]{2,40}(?:Sp\.?[A-Za-z.]+)?/);
+                  return doc ? { status: 'complete', evidence: cleanVal(doc[0]), note: '' } : r;
+                }
+              },
+              {
+                id: 'am_ttd',
+                label: 'TTD Tulis Tangan Dokter',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Dokter')
+              }
+            ]
+          },
+          {
+            id: 'asesmen_keperawatan',
+            name: 'Asesmen Awal Keperawatan',
+            shortName: 'Asesmen Keperawatan',
+            color: '#2dd4bf',
+            needsTtd: true,
+            titleRe: /\b(asesmen\s*(?:awal\s*)?keperawatan|asses?ment\s*(?:awal\s*)?keperawatan|pengkajian\s*(?:awal\s*)?keperawatan|asuhan\s*keperawatan|asesmen\s*perawat)\b/i,
+            bodyKeywords: [/\brisiko\s*jatuh|morse|humpty\s*dumpty\b/i, /\bskala\s*nyeri|vas\b|flacc|wong\s*baker\b/i, /\bskrining\s*gizi|mst\b/i, /\bdiagnosa\s*keperawatan|sdki|slki|siki\b/i, /\bperawat|ns\.\b/i],
+            rules: [
+              { id: 'ak_identitas', label: 'Identitas Pasien (No. RM & Nama)', check: checkIdentitasRingkas },
+              { id: 'ak_ttv', label: 'Tanda Vital Keperawatan', check: (raw) => checkTtvField(raw) },
+              {
+                id: 'ak_nyeri_jatuh',
+                label: 'Pengkajian Nyeri / Risiko Jatuh / Skrining Gizi',
+                check: (raw, lines) => {
+                  const found = [];
+                  if (/\b(skala\s*nyeri|nyeri|vas\b|flacc|nrs)\b/i.test(raw)) found.push('Nyeri');
+                  if (/\b(risiko\s*jatuh|resiko\s*jatuh|morse|humpty\s*dumpty|get\s*up)\b/i.test(raw)) found.push('Risiko Jatuh');
+                  if (/\b(skrining\s*gizi|nutrisi|berat\s*badan|bb\s*[:=]|mst\b)\b/i.test(raw)) found.push('Gizi/Nutrisi');
+                  if (found.length >= 2) return { status: 'complete', evidence: `Tercatat: ${found.join(', ')}`, note: '' };
+                  if (found.length === 1) return { status: 'review', evidence: `Baru tercatat: ${found[0]}`, note: 'Lengkapi skrining Nyeri, Risiko Jatuh, dan Gizi.' };
+                  return { status: 'missing', evidence: '', note: 'Belum ditemukan pengkajian Nyeri / Risiko Jatuh / Gizi.' };
+                }
+              },
+              {
+                id: 'ak_intervensi',
+                label: 'Masalah / Diagnosa & Intervensi Keperawatan',
+                check: (raw, lines) => findLabeledField(lines, /\b(diagnosa\s*keperawatan|masalah\s*keperawatan|intervensi|implementasi|tindakan\s*keperawatan|rencana\s*keperawatan)\b/i, (v) => v.length >= 4)
+              },
+              {
+                id: 'ak_perawat',
+                label: 'Nama Terang Perawat / Bidan',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(perawat|nama\s*perawat|bidan|ppja)\b/i, (v) => /[a-zA-Z]{3,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const ns = raw.match(/\b(?:Ns\.?|Bd\.?)\s+[A-Z][a-zA-Z.,\s]{2,35}/);
+                  return ns ? { status: 'complete', evidence: cleanVal(ns[0]), note: '' } : r;
+                }
+              },
+              {
+                id: 'ak_ttd',
+                label: 'TTD Tulis Tangan Perawat',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Perawat')
+              }
+            ]
+          },
+          {
+            id: 'cppt',
+            name: 'CPPT (Catatan Perkembangan / SOAP)',
+            shortName: 'CPPT / SOAP',
+            color: '#c7a7ff',
+            needsTtd: true,
+            titleRe: /\b(catatan\s*perkembangan\s*pasien\s*terintegrasi|\bcppt\b|catatan\s*perkembangan|lembar\s*soap)\b/i,
+            bodyKeywords: [/\bcppt\b/i, /\bsoap\b/i, /\bsubjektif\b|\bs\s*:/i, /\bobjektif\b|\bo\s*:/i, /\binstruksi\s*ppa\b/i, /\bverifikasi\s*dpjp\b/i],
+            rules: [
+              {
+                id: 'cp_tgl',
+                label: 'Tanggal & Jam Catatan CPPT',
+                check: (raw, lines) => {
+                  const m = raw.match(/\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*\s+\d{4}\b/i);
+                  return m ? { status: 'complete', evidence: m[0], note: '' } : { status: 'missing', evidence: '', note: 'Tanggal/jam penulisan CPPT belum terdeteksi.' };
+                }
+              },
+              {
+                id: 'cp_soap',
+                label: 'Format SOAP Lengkap (S, O, A, P)',
+                check: (raw) => {
+                  const parts = [];
+                  if (/(?:^|\n|\s)(?:s\s*[:\-]|subjektif)/i.test(raw)) parts.push('S');
+                  if (/(?:^|\n|\s)(?:o\s*[:\-]|objektif)/i.test(raw)) parts.push('O');
+                  if (/(?:^|\n|\s)(?:a\s*[:\-]|asesmen|assessment|analisa)/i.test(raw)) parts.push('A');
+                  if (/(?:^|\n|\s)(?:p\s*[:\-]|plan|perencanaan|instruksi)/i.test(raw)) parts.push('P');
+                  if (parts.length >= 4) return { status: 'complete', evidence: 'SOAP lengkap (S, O, A, P)', note: '' };
+                  if (parts.length >= 2) {
+                    const miss = ['S', 'O', 'A', 'P'].filter((x) => !parts.includes(x));
+                    return { status: 'review', evidence: `Terdeteksi: ${parts.join(', ')}`, note: `Bagian SOAP yang belum terbaca: ${miss.join(', ')}.` };
+                  }
+                  return { status: 'missing', evidence: '', note: 'Format SOAP (S, O, A, P) belum terdeteksi di CPPT.' };
+                }
+              },
+              {
+                id: 'cp_ppa',
+                label: 'Nama PPA / DPJP & Verifikasi',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(ppa|dpjp|dokter|perawat|verifikasi)\b/i, (v) => /[a-zA-Z]{3,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const doc = raw.match(/\b(?:drg?\.?|Ns\.?)\s+[A-Z][a-zA-Z.,\s]{2,35}/);
+                  return doc ? { status: 'complete', evidence: cleanVal(doc[0]), note: '' } : r;
+                }
+              },
+              {
+                id: 'cp_ttd',
+                label: 'TTD / Paraf Tulis Tangan PPA & DPJP',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'PPA/DPJP')
+              }
+            ]
+          },
+          {
+            id: 'informed_consent',
+            name: 'Informed Consent / Persetujuan Tindakan',
+            shortName: 'Informed Consent',
+            color: '#fb923c',
+            needsTtd: true,
+            titleRe: /\b(informed\s*consent|persetujuan\s*tindakan|penolakan\s*tindakan|pemberian\s*informasi\s*(?:dan|&)\s*persetujuan)\b/i,
+            bodyKeywords: [/\binformed\s*consent\b/i, /\bpersetujuan\s*tindakan\b/i, /\brisiko\s*tindakan|komplikasi\b/i, /\bsaksi\b/i, /\bmenyatakan\s*(?:setuju|menolak)\b/i],
+            rules: [
+              { id: 'ic_identitas', label: 'Identitas Pasien / Wali', check: checkIdentitasRingkas },
+              {
+                id: 'ic_tindakan',
+                label: 'Jenis Tindakan & Informasi Risiko',
+                check: (raw, lines) => findLabeledField(lines, /\b(jenis\s*tindakan|tindakan\s*kedokteran|nama\s*tindakan|risiko|komplikasi|indikasi)\b/i, (v) => v.length >= 3)
+              },
+              {
+                id: 'ic_pernyataan',
+                label: 'Pernyataan Setuju / Menolak',
+                check: (raw) => {
+                  const m = raw.match(/\b(setuju|menyetujui|menolak|penolakan|persetujuan)\b/i);
+                  return m ? { status: 'complete', evidence: m[0], note: '' } : { status: 'missing', evidence: '', note: 'Pernyataan persetujuan/penolakan belum terbaca.' };
+                }
+              },
+              {
+                id: 'ic_ttd',
+                label: 'TTD Tulis Dokter & Pasien/Keluarga',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Dokter & Pasien')
+              }
+            ]
+          },
+          {
+            id: 'penunjang',
+            name: 'Hasil Pemeriksaan Penunjang (Lab / Rad / EKG)',
+            shortName: 'Penunjang (Lab/Rad)',
+            color: '#60a5fa',
+            needsTtd: false,
+            titleRe: /\b(hasil\s*(?:pemeriksaan\s*)?laboratorium|instalasi\s*laboratorium|hasil\s*(?:pemeriksaan\s*)?radiologi|instalasi\s*radiologi|hasil\s*penunjang|laporan\s*usg|laporan\s*ekg|patologi\s*klinik)\b/i,
+            bodyKeywords: [/\bhemoglobin|\bhb\b|leukosit|trombosit|hematokrit\b/i, /\bradiologi|rontgen|thorax|ct\s*scan|\busg\b/i, /\bnilai\s*rujukan|satuan\b/i, /\bkesan\s*:/i, /\bekg\b|elektrokardiografi/i],
+            rules: [
+              { id: 'pn_identitas', label: 'Identitas Pasien di Lembar Hasil', check: checkIdentitasRingkas },
+              {
+                id: 'pn_hasil',
+                label: 'Hasil / Nilai Pemeriksaan atau Kesan Radiologi',
+                check: (raw, lines) => {
+                  const lab = raw.match(/\b(hb\s*[:=]?\s*\d|hemoglobin|leukosit|trombosit|gds|ureum|kreatinin|kesan\s*[:]|thorax|usg|ekg|ct\s*scan)\b/i);
+                  return lab ? { status: 'complete', evidence: `Hasil penunjang terdeteksi (${lab[0]})`, note: '' } : findLabeledField(lines, /\b(hasil|kesan|kesimpulan|pemeriksaan)\b/i, (v) => v.length >= 3);
+                }
+              },
+              {
+                id: 'pn_tgl',
+                label: 'Tanggal Pemeriksaan / Validasi',
+                check: (raw) => {
+                  const m = raw.match(/\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|sep|okt|nov|des)[a-z]*\s+\d{4}\b/i);
+                  return m ? { status: 'complete', evidence: m[0], note: '' } : { status: 'missing', evidence: '', note: 'Tanggal hasil penunjang belum terbaca.' };
+                }
+              }
+            ]
+          },
+          {
+            id: 'tindakan_op',
+            name: 'Laporan Tindakan / Operasi',
+            shortName: 'Laporan Tindakan/Op',
+            color: '#f59e0b',
+            needsTtd: true,
+            titleRe: /\b(laporan\s*operasi|laporan\s*pembedahan|laporan\s*tindakan|catatan\s*anestesi|laporan\s*persalinan)\b/i,
+            bodyKeywords: [/\bdiagnosa\s*pra\s*bedah|pasca\s*bedah\b/i, /\boperator|ahli\s*bedah|anestesi\b/i, /\bjam\s*mulai|jam\s*selesai\b/i, /\bjaringan\s*yang\s*dieksisi\b/i],
+            rules: [
+              { id: 'op_identitas', label: 'Identitas Pasien', check: checkIdentitasRingkas },
+              {
+                id: 'op_jenis',
+                label: 'Nama Tindakan / Operasi & Kode ICD-9-CM',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(nama\s*operasi|jenis\s*operasi|nama\s*tindakan|jenis\s*tindakan|prosedur|icd[\s-]*9)\b/i, (v) => v.length >= 3);
+                  return r;
+                }
+              },
+              {
+                id: 'op_operator',
+                label: 'Nama Operator / Dokter Pelaksana',
+                check: (raw, lines) => findLabeledField(lines, /\b(operator|dokter\s*bedah|dokter\s*pelaksana|dpjp|anestesi)\b/i, (v) => /[a-zA-Z]{3,}/.test(v))
+              },
+              {
+                id: 'op_ttd',
+                label: 'TTD Tulis Operator',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Operator')
+              }
+            ]
+          },
+          {
+            id: 'edukasi',
+            name: 'Formulir Edukasi Pasien & Keluarga',
+            shortName: 'Edukasi Pasien',
+            color: '#a78bfa',
+            needsTtd: true,
+            titleRe: /\b(formulir\s*edukasi|catatan\s*edukasi|edukasi\s*pasien\s*(?:dan|&)\s*keluarga|pemberian\s*informasi\s*(?:dan|&)\s*edukasi|lembar\s*edukasi)\b/i,
+            bodyKeywords: [/\bmateri\s*edukasi\b/i, /\bmetode\s*edukasi\b/i, /\bevaluasi\s*(?:edukasi|pemahaman)\b/i, /\bpenerima\s*edukasi\b/i, /\bverifikasi\s*pemahaman\b/i],
+            rules: [
+              { id: 'ed_identitas', label: 'Identitas Pasien', check: checkIdentitasRingkas },
+              {
+                id: 'ed_materi',
+                label: 'Materi Edukasi (Penyakit / Obat / Diet / Kontrol)',
+                check: (raw, lines) => findLabeledField(lines, /\b(materi\s*edukasi|topik\s*edukasi|edukasi|penjelasan|anjuran)\b/i, (v) => v.length >= 4)
+              },
+              {
+                id: 'ed_ttd',
+                label: 'TTD Tulis Pemberi & Penerima Edukasi',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'Pemberi/Penerima Edukasi')
+              }
+            ]
+          },
+          {
+            id: 'resume_medis',
+            name: 'Resume Medis / Ringkasan Pulang',
+            shortName: 'Resume Medis',
+            color: '#34d399',
+            needsTtd: true,
+            titleRe: /\b(resume\s*medis|ringkasan\s*pulang|ringkasan\s*pasien\s*pulang|discharge\s*summary|resume\s*rawat|resume\s*igd)\b/i,
+            bodyKeywords: [/\btanggal\s*keluar|tgl\.?\s*keluar|krs\b/i, /\bdiagnosis\s*akhir|diagnosa\s*akhir|diagnosis\s*utama\b/i, /\bkondisi\s*(?:saat\s*)?pulang|keadaan\s*pulang\b/i, /\bobat\s*pulang|rencana\s*kontrol\b/i, /\bicd[\s-]*10\b/i],
+            rules: [
+              { id: 'rs_identitas', label: 'Identitas Pasien (No. RM & Nama)', check: checkIdentitasRingkas },
+              {
+                id: 'rs_tgl',
+                label: 'Tanggal Masuk (MRS) & Tanggal Keluar (KRS)',
+                check: (raw, lines) => {
+                  const masuk = findLabeledField(lines, /\b(tanggal\s*masuk|tgl\.?\s*masuk|mrs|tanggal\s*periksa)\b/i, (v) => /\d/.test(v));
+                  const keluar = findLabeledField(lines, /\b(tanggal\s*keluar|tgl\.?\s*keluar|tanggal\s*pulang|tgl\.?\s*pulang|krs)\b/i, (v) => /\d/.test(v));
+                  if (masuk.status === 'complete' && keluar.status === 'complete') return { status: 'complete', evidence: `${masuk.evidence} | ${keluar.evidence}`, note: '' };
+                  if (masuk.status === 'complete' || keluar.status === 'complete') {
+                    const miss = masuk.status !== 'complete' ? 'Tanggal Masuk' : 'Tanggal Keluar/Pulang';
+                    return { status: 'review', evidence: masuk.evidence || keluar.evidence, note: `${miss} belum terbaca di Resume Medis.` };
+                  }
+                  return { status: 'missing', evidence: '', note: 'Tanggal Masuk dan Tanggal Keluar belum ditemukan.' };
+                }
+              },
+              {
+                id: 'rs_diag_icd',
+                label: 'Diagnosis Utama & Kode ICD-10',
+                check: (raw, lines) => {
+                  const diag = findLabeledField(lines, /\b(diagnosis\s*utama|diagnosa\s*utama|diagnosis\s*akhir|diagnosa\s*akhir|diagnosis|diagnosa)\b/i, (v) => /[a-zA-Z]{3,}/.test(v));
+                  const icdMatches = [];
+                  for (const line of lines) {
+                    const isCtx = /(icd|diagnos|kode|\([A-TV-Z]\d{2})/i.test(line);
+                    const re = /\b([A-TV-Z][0-9]{2}(?:\.[0-9A-Z]{1,4})?)\b/g;
+                    let m;
+                    while ((m = re.exec(line)) !== null) {
+                      if ((isCtx || m[1].includes('.')) && !icdMatches.includes(m[1])) icdMatches.push(m[1]);
+                    }
+                  }
+                  if (diag.status === 'complete' && icdMatches.length > 0) {
+                    return { status: 'complete', evidence: `${diag.evidence} · ICD-10: ${icdMatches.slice(0, 4).join(', ')}`, note: '' };
+                  }
+                  if (diag.status === 'complete') {
+                    return { status: 'review', evidence: diag.evidence, note: 'Diagnosis ada, tetapi kode ICD-10 belum tercantum.' };
+                  }
+                  return { status: 'missing', evidence: '', note: 'Diagnosis Utama & kode ICD-10 belum ditemukan.' };
+                }
+              },
+              {
+                id: 'rs_icd9',
+                label: 'Kode Tindakan ICD-9-CM (Klaim BPJS)',
+                onlyPackages: ['bpjs'],
+                check: (raw, lines) => {
+                  const codes = [];
+                  for (const line of lines) {
+                    if (/(icd[\s-]*9|prosedur|tindakan|operasi|kode|rontgen|usg|ekg|radiologi|penunjang|transfusi|\(\d{2}\.\d{1,2}\))/i.test(line)) {
+                      const re = /\b(\d{2}\.\d{1,2})\b/g;
+                      let m;
+                      while ((m = re.exec(line)) !== null) {
+                        if (!codes.includes(m[1])) codes.push(m[1]);
+                      }
+                    }
+                  }
+                  if (codes.length) return { status: 'complete', evidence: `ICD-9-CM: ${codes.slice(0, 5).join(', ')}`, note: '' };
+                  const proc = raw.match(/\b(operasi|bedah|sectio|appendektomi|debridement|jahit\s*luka|usg|ekg|rontgen|ct\s*scan|transfusi)\b/i);
+                  if (proc) return { status: 'review', evidence: `Tindakan "${proc[0]}" disebut tanpa kode ICD-9-CM`, note: 'Cantumkan kode ICD-9-CM agar tidak pending klaim BPJS.' };
+                  return { status: 'missing', evidence: '', note: 'Kode ICD-9-CM belum terdeteksi (jika tidak ada tindakan, konfirmasi manual).' };
+                }
+              },
+              {
+                id: 'rs_terapi',
+                label: 'Terapi / Obat Pulang',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(terapi|obat\s*pulang|pengobatan|tatalaksana|resep)\b/i, (v) => v.length >= 4);
+                  if (r.status === 'complete') return r;
+                  const med = raw.match(/\b(paracetamol|amoxicillin|omeprazole|infus|rl\s*\d|nacl|ivfd|tab|mg|ml|syr)\b/i);
+                  return med ? { status: 'complete', evidence: `Terapi terdeteksi (${med[0]})`, note: '' } : r;
+                }
+              },
+              {
+                id: 'rs_kondisi_kontrol',
+                label: 'Kondisi Pulang & Rencana Kontrol',
+                check: (raw, lines) => {
+                  const kond = findLabeledField(lines, /\b(kondisi\s*(?:saat\s*)?pulang|keadaan\s*pulang|cara\s*pulang|disposisi|status\s*pulang)\b/i, (v) => v.length >= 3);
+                  const ktr = findLabeledField(lines, /\b(rencana\s*kontrol|jadwal\s*kontrol|kontrol\s*ulang|instruksi\s*pulang|anjuran)\b/i, (v) => v.length >= 3);
+                  if (kond.status === 'complete' && ktr.status === 'complete') return { status: 'complete', evidence: `${kond.evidence} | ${ktr.evidence}`, note: '' };
+                  if (kond.status === 'complete' || ktr.status === 'complete') {
+                    const miss = kond.status !== 'complete' ? 'Kondisi Pulang' : 'Rencana Kontrol';
+                    return { status: 'review', evidence: kond.evidence || ktr.evidence, note: `${miss} belum diisi lengkap.` };
+                  }
+                  return { status: 'missing', evidence: '', note: 'Kondisi Pulang & Rencana Kontrol belum ditemukan.' };
+                }
+              },
+              {
+                id: 'rs_dpjp',
+                label: 'Nama Terang DPJP',
+                check: (raw, lines) => {
+                  const r = findLabeledField(lines, /\b(dpjp|dokter\s*penanggung\s*jawab|dokter\s*pemeriksa|nama\s*dokter)\b/i, (v) => /[a-zA-Z]{3,}/.test(v));
+                  if (r.status === 'complete') return r;
+                  const doc = raw.match(/\bdrg?\.?\s+[A-Z][a-zA-Z.,\s]{2,40}(?:Sp\.?[A-Za-z.]+)?/);
+                  return doc ? { status: 'complete', evidence: cleanVal(doc[0]), note: '' } : r;
+                }
+              },
+              {
+                id: 'rs_ttd',
+                label: 'TTD Tulis Tangan DPJP',
+                isTtd: true,
+                check: (raw, lines, sigInfo) => checkTtdTulisTangan(raw, lines, sigInfo, 'DPJP')
+              }
+            ]
+          }
+        ];
+
+        const RM_DOC_MAP = Object.fromEntries(RM_DOC_TYPES.map((d) => [d.id, d]));
+
+        // Package definitions: which berkas are mandatory vs optional
+        const RM_PACKAGES = {
+          ranap: {
+            label: 'Paket Rawat Inap',
+            required: ['identitas_sep', 'triase', 'asesmen_medis', 'asesmen_keperawatan', 'cppt', 'edukasi', 'resume_medis'],
+            optional: ['informed_consent', 'penunjang', 'tindakan_op']
+          },
+          igd: {
+            label: 'Paket IGD / Gawat Darurat',
+            required: ['identitas_sep', 'triase', 'asesmen_medis', 'asesmen_keperawatan', 'resume_medis'],
+            optional: ['informed_consent', 'penunjang', 'tindakan_op']
+          },
+          bpjs: {
+            label: 'Paket Klaim BPJS / INA-CBGs',
+            required: ['identitas_sep', 'asesmen_medis', 'cppt', 'penunjang', 'resume_medis'],
+            optional: ['triase', 'informed_consent', 'tindakan_op']
+          },
+          rajal: {
+            label: 'Paket Rawat Jalan / Poliklinik',
+            required: ['identitas_sep', 'asesmen_medis', 'resume_medis'],
+            optional: ['asesmen_keperawatan', 'penunjang', 'edukasi']
+          }
+        };
+
+        // Classify a single page's text into a RM doc type
+        function classifyPageText(text, prevDocType) {
+          const clean = (text || '').trim();
+          if (!clean) return prevDocType || 'lainnya';
+          const topChunk = clean.split(/\r?\n/).slice(0, 10).join(' ');
+          let bestId = null;
+          let bestScore = 0;
+
+          for (const doc of RM_DOC_TYPES) {
+            let score = 0;
+            if (doc.titleRe.test(topChunk)) score += 10;
+            else if (doc.titleRe.test(clean)) score += 6;
+            for (const kw of doc.bodyKeywords) {
+              if (kw.test(clean)) score += 2;
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              bestId = doc.id;
+            }
+          }
+
+          if (bestScore >= 6) return bestId;
+          if (bestScore >= 4 && !prevDocType) return bestId;
+          if (prevDocType && prevDocType !== 'lainnya') return prevDocType;
+          return bestScore >= 2 ? bestId : 'lainnya';
+        }
+
+        // Split pasted manual text into logical sections/pages
+        function segmentRawTextToPages(raw) {
+          const text = (raw || '').trim();
+          if (!text) return [];
+          // Check explicit page markers (=== HALAMAN X === or --- HALAMAN X --- or form feed)
+          const hasMarkers = /(?:^|\n)\s*(?:={2,}|-{3,})\s*(?:HALAMAN|PAGE|BERKAS)\b|\f/i.test(text);
+          let chunks = [];
+          if (hasMarkers) {
+            chunks = text.split(/(?:^|\n)\s*(?:={2,}|-{3,})\s*(?:HALAMAN|PAGE|BERKAS)[^\n]*\n?|\f/i).map((c) => c.trim()).filter(Boolean);
+          } else {
+            // Split on major form headings if multiple forms were pasted together
+            const lines = text.split(/\r?\n/);
+            let buf = [];
+            for (const ln of lines) {
+              const isHeading = ln.length < 95 && RM_DOC_TYPES.some((d) => d.titleRe.test(ln));
+              if (isHeading && buf.length >= 3) {
+                chunks.push(buf.join('\n').trim());
+                buf = [ln];
+              } else {
+                buf.push(ln);
+              }
+            }
+            if (buf.length) chunks.push(buf.join('\n').trim());
+          }
+
+          let prevType = null;
+          return chunks.map((chunk, i) => {
+            const docType = classifyPageText(chunk, prevType);
+            prevType = docType;
+            return { pageNum: i + 1, text: chunk, docType };
+          });
+        }
+
+        // Logic & Typo Anomaly Checker (across full text)
+        function detectAnomalies(raw) {
+          const anomalies = [];
+          const mMatch = raw.match(/\b(?:tanggal\s*masuk|tgl\.?\s*masuk|mrs)\b[^\n]{0,45}/i);
+          const kMatch = raw.match(/\b(?:tanggal\s*keluar|tgl\.?\s*keluar|tanggal\s*pulang|tgl\.?\s*pulang|krs)\b[^\n]{0,45}/i);
+          if (mMatch && kMatch) {
+            const dIn = parseIndoDate(mMatch[0]);
+            const dOut = parseIndoDate(kMatch[0]);
+            if (dIn && dOut && dOut.getTime() < dIn.getTime()) {
+              anomalies.push(`Tanggal Keluar (${cleanVal(kMatch[0]).slice(0, 40)}) lebih awal daripada Tanggal Masuk (${cleanVal(mMatch[0]).slice(0, 40)}).`);
+            }
+          }
+          const tdM = raw.match(/\b(?:td|tekanan\s*darah|tensi)[\s:=]*(\d{2,3})\s*\/\s*(\d{2,3})\b/i);
+          if (tdM) {
+            const sys = Number(tdM[1]), dia = Number(tdM[2]);
+            if (sys <= dia) anomalies.push(`Tekanan Darah tampak terbalik (${sys}/${dia} mmHg).`);
+            else if (sys < 50 || sys > 260 || dia < 25 || dia > 160) anomalies.push(`Tekanan Darah di luar rentang wajar (${sys}/${dia} mmHg).`);
+          }
+          const suhuRaw = raw.match(/\b(?:suhu|temp|temperatur)[\s:=]*(\d{2,4}(?:[.,]\d)?)\s*(?:°?c|celcius)?\b/i);
+          if (suhuRaw) {
+            const sVal = parseFloat(suhuRaw[1].replace(',', '.'));
+            if (sVal > 43 || sVal < 33) anomalies.push(`Nilai Suhu tidak wajar (${suhuRaw[1]}°C) — cek kemungkinan lupa koma desimal.`);
+          }
+          const spo2M = raw.match(/\b(?:spo2|saturasi)[\s:=]*(\d{2,3})\s*%?/i);
+          if (spo2M && Number(spo2M[1]) > 100) anomalies.push(`Nilai SpO2 melebihi 100% (${spo2M[1]}%).`);
+          return anomalies;
+        }
+
+        function evaluatePagesByBerkas(pages, pkgKey, sigMap, optionalOverrides) {
+          const pkg = RM_PACKAGES[pkgKey] || RM_PACKAGES.ranap;
+          const orderedIds = [...pkg.required, ...pkg.optional];
+          // Include any detected docType not in package list
+          pages.forEach((p) => {
+            if (p.docType && p.docType !== 'lainnya' && !orderedIds.includes(p.docType)) {
+              orderedIds.push(p.docType);
+            }
+          });
+
+          const evaluations = orderedIds.map((docId) => {
+            const def = RM_DOC_MAP[docId];
+            if (!def) return null;
+            const matchedPages = pages.filter((p) => p.docType === docId);
+            const pageNums = matchedPages.map((p) => p.pageNum);
+            const isRequired = pkg.required.includes(docId) || !!(optionalOverrides && optionalOverrides[docId]);
+            const found = matchedPages.length > 0;
+            const combinedText = matchedPages.map((p) => p.text).join('\n\n');
+            const lines = combinedText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            const sigInfo = sigMap ? sigMap[docId] : null;
+
+            const customForDoc = rmCustomRules
+              .filter((cr) => cr.docType === docId)
+              .map((cr) => ({
+                id: cr.id,
+                label: `${cr.label} (Kustom)`,
+                check: (raw, lns) => {
+                  const kws = (cr.keywords || '').split(',').map((k) => k.trim()).filter(Boolean);
+                  if (!kws.length) return { status: 'missing', evidence: '', note: 'Kata kunci kustom kosong.' };
+                  const esc = kws.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+                  return findLabeledField(lns, new RegExp(`\\b(${esc})\\b`, 'i'));
+                }
+              }));
+
+            const activeRules = [
+              ...def.rules.filter((r) => !r.onlyPackages || r.onlyPackages.includes(pkgKey)),
+              ...customForDoc
+            ];
+
+            let items = [];
+            if (found) {
+              items = activeRules.map((rule) => {
+                const res = rule.check(combinedText, lines, sigInfo);
+                return {
+                  id: rule.id,
+                  label: rule.label,
+                  isTtd: !!rule.isTtd,
+                  status: res.status,
+                  evidence: res.evidence || '',
+                  note: res.note || '',
+                  manualOverride: false
+                };
+              });
+            }
+
+            return computeDocSummary({
+              docId,
+              name: def.name,
+              shortName: def.shortName,
+              color: def.color,
+              needsTtd: def.needsTtd,
+              isRequired,
+              found,
+              pageNums,
+              items
+            });
+          }).filter(Boolean);
+
+          const fullRaw = pages.map((p) => p.text).join('\n\n');
+          const anomalies = detectAnomalies(fullRaw);
+          return { evaluations, anomalies };
+        }
+
+        function computeDocSummary(docEval) {
+          const totalItems = docEval.items.length;
+          const completeItems = docEval.items.filter((i) => i.status === 'complete').length;
+          const issueItems = docEval.items.filter((i) => i.status !== 'complete').length;
+          const ttdItem = docEval.items.find((i) => i.isTtd);
+          const ttdStatus = !docEval.needsTtd ? 'na' : (!docEval.found ? 'missing' : (ttdItem ? ttdItem.status : 'missing'));
+
+          let docStatus = 'optional_absent';
+          if (!docEval.found) {
+            docStatus = docEval.isRequired ? 'missing_doc' : 'optional_absent';
+          } else if (totalItems > 0 && issueItems === 0) {
+            docStatus = 'complete';
+          } else {
+            docStatus = 'incomplete';
+          }
+
+          return {
+            ...docEval,
+            totalItems,
+            completeItems,
+            issueItems,
+            ttdStatus,
+            docStatus
+          };
+        }
+
+        function formatPageRange(nums) {
+          if (!nums || !nums.length) return 'Belum ada';
+          if (nums.length === 1) return `Hal ${nums[0]}`;
+          return `Hal ${nums.join(', ')}`;
+        }
+
+        // Custom rules UI
+        function saveCustomRules() {
+          try { localStorage.setItem(CUSTOM_RULES_KEY, JSON.stringify(rmCustomRules)); } catch (_) {}
+          renderCustomRulesList();
+        }
+
+        function renderCustomRulesList() {
+          if (customCountBadge) customCountBadge.textContent = String(rmCustomRules.length);
+          if (!customRulesListEl) return;
+          if (!rmCustomRules.length) {
+            customRulesListEl.innerHTML = '<span class="text-[11px] text-zinc-500">Belum ada item kustom. Tambahkan di atas jika faskesmu punya kolom wajib khusus pada berkas tertentu.</span>';
+            return;
+          }
+          customRulesListEl.innerHTML = rmCustomRules.map((cr) => {
+            const docName = (RM_DOC_MAP[cr.docType] || {}).shortName || cr.docType;
+            return `
+              <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-[#1a1d2a] border border-[#a8dcff]/30 text-zinc-200">
+                <span class="text-[10px] font-bold text-emerald-300">[${escapeHtmlSafe(docName)}]</span>
+                <strong class="text-[#a8dcff]">${escapeHtmlSafe(cr.label)}</strong>
+                <button type="button" data-del-custom="${cr.id}" class="text-rose-400 hover:text-rose-200 font-bold ml-1">&times;</button>
+              </span>
+            `;
+          }).join('');
+          customRulesListEl.querySelectorAll('[data-del-custom]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const id = b.getAttribute('data-del-custom');
+              rmCustomRules = rmCustomRules.filter((x) => x.id !== id);
+              saveCustomRules();
+              if (rmCurrentPages.length || textInputEl.value.trim()) runAnalysis(true);
+            });
+          });
+        }
+        renderCustomRulesList();
+
+        if (btnToggleCustom && customPanel) btnToggleCustom.addEventListener('click', () => customPanel.classList.toggle('hidden'));
+        if (btnCloseCustom && customPanel) btnCloseCustom.addEventListener('click', () => customPanel.classList.add('hidden'));
+        if (btnAddCustom) {
+          btnAddCustom.addEventListener('click', () => {
+            const label = (customLabelInput.value || '').trim();
+            const keywords = (customKeywordsInput.value || '').trim() || label;
+            const docType = customDocTypeInput ? customDocTypeInput.value : 'resume_medis';
+            if (!label) {
+              showToast('Isi nama elemen wajib kustom terlebih dahulu.', 'error');
+              return;
+            }
+            rmCustomRules.push({ id: 'custom_' + Date.now(), label, keywords, docType });
+            customLabelInput.value = '';
+            customKeywordsInput.value = '';
+            saveCustomRules();
+            showToast(`Item kustom "${label}" ditambahkan ke ${(RM_DOC_MAP[docType] || {}).shortName || docType}.`, 'success');
+            if (rmCurrentPages.length || textInputEl.value.trim()) runAnalysis(true);
+          });
+        }
+
+        function updateCharMeta() {
+          const val = textInputEl.value || '';
+          const linesCount = val.trim() ? val.trim().split(/\r?\n/).length : 0;
+          if (charMetaEl) charMetaEl.textContent = `${val.length.toLocaleString('id-ID')} karakter · ${linesCount} baris`;
+        }
+
+        function runAnalysis(silent = false, reusePages = false) {
+          if (!reusePages) {
+            const raw = (textInputEl.value || '').trim();
+            if (!raw && !rmCurrentPages.length) {
+              if (!silent) showToast('Masukkan teks atau unggah PDF rekam medis terlebih dahulu.', 'error');
+              return;
+            }
+            if (raw && !rmActivePdfDoc) {
+              rmCurrentPages = segmentRawTextToPages(raw);
+            }
+          }
+          const pkgKey = formTypeEl ? formTypeEl.value : 'ranap';
+          const ev = evaluatePagesByBerkas(rmCurrentPages, pkgKey, rmDocSigMap, rmOptionalRequiredOverrides);
+          rmDocEvaluations = ev.evaluations;
+          rmLastAnomalies = ev.anomalies;
+
+          if (resultArea) resultArea.classList.remove('hidden');
+          renderTtdInspectCard();
+          renderRmResults();
+          if (!silent) showToast('Pengecekan kelengkapan per berkas RM selesai.', 'success');
+        }
+
+        function renderRmResults() {
+          if (!rmDocEvaluations.length) return;
+          // Count mandatory (or found) berkas for score
+          const auditedDocs = rmDocEvaluations.filter((d) => d.isRequired || d.found);
+          const totalDocs = auditedDocs.length || 1;
+          const completeDocs = auditedDocs.filter((d) => d.docStatus === 'complete').length;
+          const incompleteDocs = auditedDocs.filter((d) => d.docStatus === 'incomplete').length;
+          const missingDocs = auditedDocs.filter((d) => d.docStatus === 'missing_doc').length;
+
+          // Weighted item score across audited berkas
+          let totalWeight = 0;
+          let doneWeight = 0;
+          auditedDocs.forEach((d) => {
+            if (!d.found) {
+              totalWeight += 4;
+            } else {
+              totalWeight += Math.max(1, d.totalItems);
+              doneWeight += d.completeItems;
+            }
+          });
+          const pct = totalWeight ? Math.round((doneWeight / totalWeight) * 100) : 0;
+
+          const ttdRequiredDocs = auditedDocs.filter((d) => d.needsTtd);
+          const ttdCompleteDocs = ttdRequiredDocs.filter((d) => d.ttdStatus === 'complete').length;
+
+          scorePercentEl.textContent = `${pct}%`;
+          scoreRatioEl.textContent = `${completeDocs}/${totalDocs} berkas lengkap`;
+          scoreBarEl.style.width = `${pct}%`;
+
+          if (missingDocs === 0 && incompleteDocs === 0) {
+            gradeBadge.textContent = 'SEMUA BERKAS LENGKAP';
+            gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            scoreBarEl.className = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
+          } else if (missingDocs === 0 && pct >= 75) {
+            gradeBadge.textContent = 'PERLU DILENGKAPI';
+            gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            scoreBarEl.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
+          } else {
+            gradeBadge.textContent = 'BERKAS TIDAK LENGKAP';
+            gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+            scoreBarEl.className = 'h-full rounded-full bg-rose-400 transition-all duration-300';
+          }
+
+          summaryLineEl.textContent = `${completeDocs} berkas lengkap · ${incompleteDocs} berkas kurang isian/TTD · ${missingDocs} berkas wajib tidak ada.`;
+
+          if (docSummaryStatsEl) {
+            docSummaryStatsEl.innerHTML = `
+              <div class="rounded-2xl bg-[#111118] border border-emerald-500/25 p-3.5 flex flex-col justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Berkas Lengkap</span>
+                <p class="text-2xl font-black text-emerald-400 mt-1">${completeDocs}<span class="text-xs text-zinc-500 font-semibold">/${totalDocs}</span></p>
+                <span class="text-[10px] text-zinc-500">Isian &amp; TTD lengkap</span>
+              </div>
+              <div class="rounded-2xl bg-[#111118] border border-amber-500/25 p-3.5 flex flex-col justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tidak Lengkap</span>
+                <p class="text-2xl font-black text-amber-300 mt-1">${incompleteDocs}</p>
+                <span class="text-[10px] text-zinc-500">Ada elemen/TTD kurang</span>
+              </div>
+              <div class="rounded-2xl bg-[#111118] border border-rose-500/25 p-3.5 flex flex-col justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Berkas Tidak Ada</span>
+                <p class="text-2xl font-black text-rose-400 mt-1">${missingDocs}</p>
+                <span class="text-[10px] text-zinc-500">Wajib tapi belum di PDF</span>
+              </div>
+              <div class="rounded-2xl bg-[#111118] border border-[#c7a7ff]/25 p-3.5 flex flex-col justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">TTD Tulis Tangan</span>
+                <p class="text-2xl font-black text-[#c7a7ff] mt-1">${ttdCompleteDocs}<span class="text-xs text-zinc-500 font-semibold">/${ttdRequiredDocs.length}</span></p>
+                <span class="text-[10px] text-zinc-500">Berkas bertanda tangan</span>
+              </div>
+            `;
+          }
+
+          // Sync active batch row
+          if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) {
+            const rec = rmBatchRecords[rmActiveBatchIndex];
+            rec.evaluations = rmDocEvaluations;
+            rec.anomalies = rmLastAnomalies;
+            rec.pct = pct;
+            rec.completeDocs = completeDocs;
+            rec.totalDocs = totalDocs;
+            rec.issueDocNames = auditedDocs.filter((d) => d.docStatus !== 'complete').map((d) => d.shortName);
+            rec.ttdSummary = `${ttdCompleteDocs}/${ttdRequiredDocs.length}`;
+            renderBatchTable();
+          }
+
+          // Render separated Berkas RM cards
+          if (docsGridEl) {
+            docsGridEl.innerHTML = rmDocEvaluations.map((doc) => {
+              const isFocused = rmFocusedDocId === doc.docId;
+              const statusMap = {
+                complete: { label: 'LENGKAP', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35', cardBorder: 'border-emerald-500/30', barColor: '#34d399' },
+                incomplete: { label: `KURANG ${doc.issueItems} ITEM`, badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/35', cardBorder: 'border-amber-500/40', barColor: '#fbbf24' },
+                missing_doc: { label: 'BERKAS TIDAK ADA', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40', cardBorder: 'border-rose-500/45', barColor: '#f43f5e' },
+                optional_absent: { label: 'OPSIONAL', badgeCls: 'bg-zinc-700/40 text-zinc-400 border-zinc-600/40', cardBorder: 'border-[#242434] opacity-75', barColor: '#52525b' }
+              };
+              const st = statusMap[doc.docStatus] || statusMap.optional_absent;
+              const docPct = doc.found && doc.totalItems ? Math.round((doc.completeItems / doc.totalItems) * 100) : 0;
+              const ttdLabel = !doc.needsTtd
+                ? 'Tanpa TTD wajib'
+                : !doc.found
+                  ? 'TTD: —'
+                  : doc.ttdStatus === 'complete'
+                    ? 'TTD Tulis: Ada'
+                    : doc.ttdStatus === 'review'
+                      ? 'TTD Tulis: Perlu Cek'
+                      : 'TTD Tulis: Belum Ada';
+              const ttdCls = doc.ttdStatus === 'complete' ? 'text-emerald-300' : (doc.ttdStatus === 'review' ? 'text-amber-300' : (doc.needsTtd && doc.found ? 'text-rose-300' : 'text-zinc-500'));
+
+              return `
+                <div data-doc-card="${doc.docId}" class="cursor-pointer rounded-2xl bg-[#111118] border ${isFocused ? 'border-[#d8ff4f] ring-1 ring-[#d8ff4f]/50' : st.cardBorder} hover:border-white/30 p-3.5 flex flex-col justify-between gap-2.5 transition">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${doc.color}"></span>
+                        <h4 class="text-xs font-extrabold text-white truncate">${escapeHtmlSafe(doc.name)}</h4>
+                      </div>
+                      <p class="text-[10px] font-mono-code text-zinc-400 mt-0.5">${formatPageRange(doc.pageNums)}${doc.isRequired ? ' · Wajib' : ' · Opsional'}</p>
+                    </div>
+                    <span class="shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${st.badgeCls}">${st.label}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-[#222230] overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${docPct}%;background:${st.barColor}"></div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[10px]">
+                    <span class="font-semibold ${ttdCls}">${ttdLabel}</span>
+                    ${doc.docStatus === 'optional_absent'
+                      ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>`
+                      : `<span class="font-mono-code text-zinc-400">${doc.found ? `${doc.completeItems}/${doc.totalItems} item` : 'Belum di PDF'}</span>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            docsGridEl.querySelectorAll('[data-doc-card]').forEach((card) => {
+              card.addEventListener('click', (e) => {
+                if (e.target.closest('[data-mark-required]')) return;
+                const docId = card.getAttribute('data-doc-card');
+                rmFocusedDocId = (rmFocusedDocId === docId) ? null : docId;
+                if (rmFocusedDocId && rmDocSigMap[rmFocusedDocId]) {
+                  rmActiveTtdDocId = rmFocusedDocId;
+                  renderTtdInspectCard();
+                }
+                renderRmResults();
+              });
+            });
+
+            docsGridEl.querySelectorAll('[data-mark-required]').forEach((btn) => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const docId = btn.getAttribute('data-mark-required');
+                rmOptionalRequiredOverrides[docId] = true;
+                runAnalysis(true, true);
+                showToast(`${(RM_DOC_MAP[docId] || {}).shortName || docId} ditandai sebagai berkas wajib.`, 'info');
+              });
+            });
+          }
+
+          if (btnClearDocFocus) btnClearDocFocus.classList.toggle('hidden', !rmFocusedDocId);
+          if (activeDocBadge) {
+            if (rmFocusedDocId && RM_DOC_MAP[rmFocusedDocId]) {
+              activeDocBadge.textContent = `Fokus: ${RM_DOC_MAP[rmFocusedDocId].shortName}`;
+              activeDocBadge.classList.remove('hidden');
+            } else {
+              activeDocBadge.classList.add('hidden');
+            }
+          }
+
+          // Render Anomalies
+          if (anomalyBox && anomalyList) {
+            if (rmLastAnomalies.length > 0) {
+              anomalyBox.classList.remove('hidden');
+              anomalyList.innerHTML = rmLastAnomalies.map((a) => `<li>${escapeHtmlSafe(a)}</li>`).join('');
+            } else {
+              anomalyBox.classList.add('hidden');
+            }
+          }
+
+          // Filter berkas sections for detailed checklist
+          let visibleDocs = rmDocEvaluations.filter((d) => {
+            if (rmFocusedDocId) return d.docId === rmFocusedDocId;
+            if (rmActiveFilter === 'issue') return d.docStatus === 'incomplete' || d.docStatus === 'missing_doc';
+            if (rmActiveFilter === 'complete') return d.docStatus === 'complete';
+            return d.isRequired || d.found;
+          });
+
+          if (!visibleDocs.length) {
+            checklistEl.innerHTML = '<div class="rounded-xl bg-[#111118] border border-[#242434] p-5 text-center text-xs text-zinc-400">Tidak ada berkas pada filter ini.</div>';
+            return;
+          }
+
+          checklistEl.innerHTML = visibleDocs.map((doc) => {
+            const headerBorder = doc.docStatus === 'complete'
+              ? 'border-emerald-500/30'
+              : doc.docStatus === 'incomplete'
+                ? 'border-amber-500/35'
+                : doc.docStatus === 'missing_doc'
+                  ? 'border-rose-500/40'
+                  : 'border-[#242434]';
+            const headerBadge = doc.docStatus === 'complete'
+              ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">LENGKAP</span>'
+              : doc.docStatus === 'incomplete'
+                ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">TIDAK LENGKAP (${doc.issueItems} kurang)</span>`
+                : doc.docStatus === 'missing_doc'
+                  ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35">BERKAS TIDAK ADA DI PDF</span>'
+                  : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-zinc-700/40 text-zinc-400">OPSIONAL</span>';
+
+            if (!doc.found) {
+              return `
+                <div class="rounded-2xl bg-[#111118] border ${headerBorder} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background:${doc.color}"></span>
+                      <h4 class="text-xs sm:text-sm font-extrabold text-white">${escapeHtmlSafe(doc.name)}</h4>
+                      ${headerBadge}
+                    </div>
+                    <p class="text-[11px] text-zinc-400">
+                      ${doc.docStatus === 'missing_doc'
+                        ? 'Berkas wajib ini belum terdeteksi di halaman mana pun. Jika berkas sebenarnya ada di PDF (misal hasil scan), pilih label berkasnya di pratinjau halaman di atas.'
+                        : 'Berkas opsional ini tidak ditemukan di PDF.'}
+                    </p>
+                  </div>
+                  ${doc.docStatus === 'missing_doc' && !(RM_PACKAGES[formTypeEl.value] || RM_PACKAGES.ranap).required.includes(doc.docId)
+                    ? `<button type="button" data-unmark-required="${doc.docId}" class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#1d1d29] text-zinc-300 hover:text-white border border-white/10 shrink-0">Jadikan Opsional</button>`
+                    : ''
+                  }
+                </div>
+              `;
+            }
+
+            const shownItems = rmActiveFilter === 'issue' && !rmFocusedDocId
+              ? doc.items.filter((i) => i.status !== 'complete')
+              : doc.items;
+
+            const itemsHtml = shownItems.map((item) => {
+              const stCfg = item.status === 'complete'
+                ? { badge: 'LENGKAP', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' }
+                : item.status === 'review'
+                  ? { badge: 'PERLU CEK', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35' }
+                  : { badge: 'KURANG', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' };
+
+              return `
+                <div class="rounded-xl bg-[#0d0d13] border border-white/5 p-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                  <div class="space-y-1 min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${stCfg.cls}">${stCfg.badge}</span>
+                      <span class="text-xs font-bold text-zinc-100">${escapeHtmlSafe(item.label)}</span>
+                      ${item.manualOverride ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">Manual</span>' : ''}
+                    </div>
+                    ${item.evidence ? `<p class="text-[11px] font-mono-code text-zinc-300 bg-black/35 rounded-lg px-2.5 py-1 border border-white/5 break-words">${escapeHtmlSafe(item.evidence)}</p>` : ''}
+                    ${item.note ? `<p class="text-[11px] text-amber-200/90">${escapeHtmlSafe(item.note)}</p>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0 self-start">
+                    <button type="button" data-rm-set="${doc.docId}:${item.id}:complete" class="text-[10px] font-bold px-2 py-1 rounded-lg border transition ${item.status === 'complete' ? 'bg-emerald-500 text-[#0a0a0d] border-emerald-400' : 'bg-[#1a1a24] text-zinc-400 border-white/10 hover:text-white'}">Lengkap</button>
+                    <button type="button" data-rm-set="${doc.docId}:${item.id}:review" class="text-[10px] font-bold px-2 py-1 rounded-lg border transition ${item.status === 'review' ? 'bg-amber-400 text-[#0a0a0d] border-amber-300' : 'bg-[#1a1a24] text-zinc-400 border-white/10 hover:text-white'}">Cek</button>
+                    <button type="button" data-rm-set="${doc.docId}:${item.id}:missing" class="text-[10px] font-bold px-2 py-1 rounded-lg border transition ${item.status === 'missing' ? 'bg-rose-500 text-white border-rose-400' : 'bg-[#1a1a24] text-zinc-400 border-white/10 hover:text-white'}">Kurang</button>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            const lastPageForDoc = doc.pageNums[doc.pageNums.length - 1] || 1;
+            return `
+              <div class="rounded-2xl bg-[#111118] border ${headerBorder} p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${doc.color}"></span>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-white">${escapeHtmlSafe(doc.name)}</h4>
+                    <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-white/5 text-zinc-300">${formatPageRange(doc.pageNums)}</span>
+                    ${headerBadge}
+                  </div>
+                  ${doc.needsTtd && rmActivePdfDoc
+                    ? `<button type="button" data-doc-pick-ttd="${doc.docId}:${lastPageForDoc}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1f1f2c] hover:bg-[#2d2d40] text-[#a8dcff] border border-[#a8dcff]/30 transition">Pilih Area TTD (Hal ${lastPageForDoc})</button>`
+                    : ''
+                  }
+                </div>
+                <div class="space-y-2">${itemsHtml}</div>
+              </div>
+            `;
+          }).join('');
+
+          checklistEl.querySelectorAll('[data-rm-set]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const [docId, itemId, st] = (btn.getAttribute('data-rm-set') || '').split(':');
+              const docIdx = rmDocEvaluations.findIndex((d) => d.docId === docId);
+              if (docIdx < 0) return;
+              const target = rmDocEvaluations[docIdx].items.find((i) => i.id === itemId);
+              if (target && st) {
+                target.status = st;
+                target.manualOverride = true;
+                rmDocEvaluations[docIdx] = computeDocSummary(rmDocEvaluations[docIdx]);
+                renderRmResults();
+              }
+            });
+          });
+
+          checklistEl.querySelectorAll('[data-doc-pick-ttd]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const [docId, pageStr] = (btn.getAttribute('data-doc-pick-ttd') || '').split(':');
+              rmZoomTargetDocId = docId;
+              rmActiveTtdDocId = docId;
+              openPdfZoomModal(Number(pageStr) || 1);
+            });
+          });
+
+          checklistEl.querySelectorAll('[data-unmark-required]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const docId = btn.getAttribute('data-unmark-required');
+              delete rmOptionalRequiredOverrides[docId];
+              runAnalysis(true, true);
+            });
+          });
+        }
+
+        if (btnClearDocFocus) {
+          btnClearDocFocus.addEventListener('click', () => {
+            rmFocusedDocId = null;
+            renderRmResults();
+          });
+        }
+
+        async function extractPdfPagesAccurate(arrayBuffer) {
+          if (!window.pdfjsLib) throw new Error('Mesin pembaca PDF belum siap.');
+          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const pages = [];
+          let totalChars = 0;
+          let prevType = null;
+
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            const rows = [];
+            for (const item of tc.items) {
+              const str = (item.str || '').trim();
+              if (!str) continue;
+              const y = Math.round(item.transform[5] / 4) * 4;
+              const x = item.transform[4];
+              let row = rows.find((r) => Math.abs(r.y - y) <= 5);
+              if (!row) {
+                row = { y, items: [] };
+                rows.push(row);
+              }
+              row.items.push({ x, str });
+            }
+            rows.sort((a, b) => b.y - a.y);
+            const pageLines = rows.map((r) => {
+              r.items.sort((a, b) => a.x - b.x);
+              return r.items.map((it) => it.str).join(' ');
+            });
+            const pageText = pageLines.join('\n');
+            totalChars += pageText.replace(/\s+/g, '').length;
+            const docType = classifyPageText(pageText, prevType);
+            prevType = docType;
+            pages.push({ pageNum: p, text: pageText, docType });
+          }
+
+          const combinedText = pages.map((pg) => {
+            const label = (RM_DOC_MAP[pg.docType] || {}).name || 'Halaman Lainnya';
+            return `--- HALAMAN ${pg.pageNum}: ${label.toUpperCase()} ---\n${pg.text}`;
+          }).join('\n\n');
+
+          return { pdf, pages, text: combinedText, totalChars, numPages: pdf.numPages };
+        }
+
+        function measureSignatureInk(canvas, x, y, w, h) {
+          const sx = Math.max(0, Math.min(canvas.width - 20, Math.round(x)));
+          const sy = Math.max(0, Math.min(canvas.height - 20, Math.round(y)));
+          const sw = Math.max(20, Math.min(canvas.width - sx, Math.round(w)));
+          const sh = Math.max(20, Math.min(canvas.height - sy, Math.round(h)));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const img = ctx.getImageData(sx, sy, sw, sh).data;
+
+          const padX = Math.floor(sw * 0.1);
+          const padY = Math.floor(sh * 0.1);
+          const iw = Math.max(1, sw - padX * 2);
+          const ih = Math.max(1, sh - padY * 2);
+
+          const mask = new Uint8Array(iw * ih);
+          const rowCounts = new Uint16Array(ih);
+          const colCounts = new Uint16Array(iw);
+
+          for (let ry = 0; ry < ih; ry++) {
+            for (let rx = 0; rx < iw; rx++) {
+              const idx = ((ry + padY) * sw + (rx + padX)) * 4;
+              const r = img[idx], g = img[idx + 1], b = img[idx + 2];
+              const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+              const isBluePen = (b - r > 18) && luma < 205;
+              const isDarkInk = luma < 145;
+              if (isDarkInk || isBluePen) {
+                mask[ry * iw + rx] = 1;
+                rowCounts[ry]++;
+                colCounts[rx]++;
+              }
+            }
+          }
+
+          let inkPixels = 0;
+          const cells = new Set();
+          for (let ry = 0; ry < ih; ry++) {
+            if (rowCounts[ry] > iw * 0.72) continue;
+            for (let rx = 0; rx < iw; rx++) {
+              if (colCounts[rx] > ih * 0.72) continue;
+              if (mask[ry * iw + rx]) {
+                inkPixels++;
+                cells.add(`${rx >> 3},${ry >> 3}`);
+              }
+            }
+          }
+
+          const totalArea = iw * ih;
+          const inkRatio = totalArea ? (inkPixels / totalArea) : 0;
+          const inkSpread = cells.size;
+
+          const cropCanvas = document.createElement('canvas');
+          cropCanvas.width = sw;
+          cropCanvas.height = sh;
+          cropCanvas.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          const cropDataUrl = cropCanvas.toDataURL('image/png');
+
+          return { inkRatio, inkSpread, cropDataUrl };
+        }
+
+        async function inspectPageSignatureVisual(pdf, pageNum) {
+          const page = await pdf.getPage(pageNum);
+          const scale = 1.5;
+          const vp = page.getViewport({ scale });
+          const tc = await page.getTextContent();
+
+          let anchor = null;
+          for (const item of tc.items) {
+            const str = (item.str || '').trim();
+            if (!str) continue;
+            if (/(tanda\s*tangan|ttd|dpjp|dokter\s*penanggung|dokter\s*pemeriksa|mengetahui|paraf|pengesahan|perawat|petugas)/i.test(str)) {
+              anchor = { type: 'label', str, x: item.transform[4], y: item.transform[5], w: item.width || 90 };
+            } else if (!anchor && /\b(?:drg?\.?|Ns\.?)\s+[A-Z]/i.test(str)) {
+              anchor = { type: 'doctor', str, x: item.transform[4], y: item.transform[5], w: item.width || 110 };
+            }
+          }
+
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = Math.round(vp.width);
+          offCanvas.height = Math.round(vp.height);
+          await page.render({ canvasContext: offCanvas.getContext('2d'), viewport: vp }).promise;
+
+          const candidates = [];
+          if (anchor) {
+            const [cx, cy] = vp.convertToViewportPoint(anchor.x, anchor.y);
+            const boxW = Math.min(260, Math.max(170, anchor.w * scale * 1.4));
+            const boxH = 92;
+            if (anchor.type === 'doctor') {
+              candidates.push({ x: cx - 25, y: cy - boxH - 12, w: boxW, h: boxH, hint: `di atas "${anchor.str.slice(0, 26)}"` });
+            } else {
+              candidates.push({ x: cx - 15, y: cy + 8, w: boxW, h: boxH, hint: `di bawah "${anchor.str.slice(0, 26)}"` });
+              candidates.push({ x: cx + (anchor.w * scale) + 8, y: cy - 32, w: 185, h: 74, hint: `di samping "${anchor.str.slice(0, 26)}"` });
+            }
+          } else {
+            const boxW = Math.round(offCanvas.width * 0.42);
+            const boxH = Math.round(offCanvas.height * 0.16);
+            candidates.push({
+              x: Math.round(offCanvas.width * 0.52),
+              y: Math.round(offCanvas.height * 0.78),
+              w: boxW,
+              h: boxH,
+              hint: 'kuadran kanan bawah'
+            });
+          }
+
+          let bestResult = null;
+          for (const cand of candidates) {
+            const m = measureSignatureInk(offCanvas, cand.x, cand.y, cand.w, cand.h);
+            if (!bestResult || m.inkRatio > bestResult.inkRatio) {
+              bestResult = { ...m, pageNum, hint: cand.hint };
+            }
+          }
+
+          if (!bestResult) return { visualStatus: 'none', pageNum };
+          let visualStatus = 'ink_empty';
+          if (bestResult.inkRatio >= 0.012 && bestResult.inkSpread >= 6) visualStatus = 'ink_found';
+          else if (bestResult.inkRatio >= 0.007 && bestResult.inkSpread >= 4) visualStatus = 'ink_borderline';
+          return { ...bestResult, visualStatus };
+        }
+
+        async function inspectAllBerkasSignatures(pdf, pages) {
+          const sigMap = {};
+          const docToLastPage = {};
+          pages.forEach((pg) => {
+            if (pg.docType && RM_DOC_MAP[pg.docType] && RM_DOC_MAP[pg.docType].needsTtd) {
+              docToLastPage[pg.docType] = pg.pageNum;
+            }
+          });
+          for (const [docId, pageNum] of Object.entries(docToLastPage)) {
+            try {
+              sigMap[docId] = await inspectPageSignatureVisual(pdf, pageNum);
+            } catch (_) {}
+          }
+          return sigMap;
+        }
+
+        function renderTtdInspectCard() {
+          if (!ttdInspectCard) return;
+          const sigDocIds = Object.keys(rmDocSigMap);
+          if (!sigDocIds.length) {
+            ttdInspectCard.classList.add('hidden');
+            return;
+          }
+          ttdInspectCard.classList.remove('hidden');
+
+          if (!rmActiveTtdDocId || !rmDocSigMap[rmActiveTtdDocId]) {
+            // Prefer first berkas whose TTD is not yet ink_found
+            rmActiveTtdDocId = sigDocIds.find((id) => rmDocSigMap[id].visualStatus !== 'ink_found') || sigDocIds[0];
+          }
+
+          if (ttdDocSelect) {
+            ttdDocSelect.innerHTML = sigDocIds.map((id) => {
+              const nm = (RM_DOC_MAP[id] || {}).shortName || id;
+              const pg = rmDocSigMap[id].pageNum || 1;
+              return `<option value="${id}" ${id === rmActiveTtdDocId ? 'selected' : ''}>${escapeHtmlSafe(nm)} (Hal ${pg})</option>`;
+            }).join('');
+          }
+
+          const info = rmDocSigMap[rmActiveTtdDocId];
+          if (!info) return;
+
+          if (info.cropDataUrl && ttdCropWrap && ttdCropImg) {
+            ttdCropImg.src = info.cropDataUrl;
+            ttdCropWrap.classList.remove('hidden');
+          } else if (ttdCropWrap) {
+            ttdCropWrap.classList.add('hidden');
+          }
+
+          if (info.visualStatus === 'ink_found') {
+            ttdStatusBadge.textContent = 'GORESAN TTD TERDETEKSI';
+            ttdStatusBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35';
+            ttdDetailText.textContent = `Terdeteksi goresan tinta TTD tulis tangan pada area ${info.hint} (Halaman ${info.pageNum}).`;
+            ttdMetricText.textContent = `Kepadatan tinta: ${(info.inkRatio * 100).toFixed(1)}% · Sebaran goresan: ${info.inkSpread} blok`;
+          } else if (info.visualStatus === 'ink_borderline') {
+            ttdStatusBadge.textContent = 'PERLU CEK VISUAL';
+            ttdStatusBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35';
+            ttdDetailText.textContent = `Ada goresan tipis di area ${info.hint} (Halaman ${info.pageNum}). Klik Pilih Area TTD jika posisi kotak meleset.`;
+            ttdMetricText.textContent = `Kepadatan tinta: ${(info.inkRatio * 100).toFixed(1)}% · Sebaran: ${info.inkSpread} blok`;
+          } else {
+            ttdStatusBadge.textContent = 'AREA TTD TAMPAK KOSONG';
+            ttdStatusBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35';
+            ttdDetailText.textContent = `Tidak terdeteksi goresan tinta TTD tulis tangan pada area ${info.hint || 'TTD'} (Halaman ${info.pageNum || 1}).`;
+            ttdMetricText.textContent = `Kepadatan tinta: ${((info.inkRatio || 0) * 100).toFixed(2)}% · Sebaran: ${info.inkSpread || 0} blok`;
+          }
+        }
+
+        if (ttdDocSelect) {
+          ttdDocSelect.addEventListener('change', () => {
+            rmActiveTtdDocId = ttdDocSelect.value;
+            renderTtdInspectCard();
+          });
+        }
+
+        // PDF Thumbnail Strip + Per-Page Berkas Selector + Click to Zoom/TTD Crop
+        async function renderPdfThumbnails(pdf, pages) {
+          rmActivePdfDoc = pdf;
+          if (!pdfPreviewWrap || !pdfPreviewStrip) return;
+          pdfPreviewStrip.innerHTML = '';
+          const maxShow = Math.min(pdf.numPages, 12);
+          pdfPageInfo.textContent = `Menampilkan ${maxShow} dari ${pdf.numPages} halaman`;
+
+          const docOptionsHtml = [
+            ...RM_DOC_TYPES.map((d) => `<option value="${d.id}">${escapeHtmlSafe(d.shortName)}</option>`),
+            '<option value="lainnya">Lainnya / Abaikan</option>'
+          ].join('');
+
+          for (let p = 1; p <= maxShow; p++) {
+            const page = await pdf.getPage(p);
+            const vp = page.getViewport({ scale: 0.45 });
+            const pgMeta = pages.find((x) => x.pageNum === p) || { pageNum: p, docType: 'lainnya' };
+
+            const card = document.createElement('div');
+            card.className = 'shrink-0 w-36 rounded-xl bg-[#151520] border border-white/10 p-1.5 flex flex-col gap-1.5';
+
+            const btnImg = document.createElement('button');
+            btnImg.type = 'button';
+            btnImg.className = 'group relative rounded-lg overflow-hidden border border-white/10 hover:border-[#d8ff4f] bg-white w-full transition';
+            const canvas = document.createElement('canvas');
+            canvas.width = vp.width;
+            canvas.height = vp.height;
+            canvas.className = 'h-36 w-full object-contain block';
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            const badge = document.createElement('span');
+            badge.className = 'absolute bottom-1 right-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white group-hover:bg-[#d8ff4f] group-hover:text-[#0a0a0d] transition';
+            badge.textContent = `Hal ${p} · TTD`;
+            btnImg.appendChild(canvas);
+            btnImg.appendChild(badge);
+            btnImg.addEventListener('click', () => {
+              rmZoomTargetDocId = pgMeta.docType && RM_DOC_MAP[pgMeta.docType] ? pgMeta.docType : rmActiveTtdDocId;
+              openPdfZoomModal(p);
+            });
+
+            const sel = document.createElement('select');
+            sel.className = 'studio-input w-full rounded-lg px-1.5 py-1 text-[10px] font-bold text-zinc-100';
+            sel.innerHTML = docOptionsHtml;
+            sel.value = pgMeta.docType || 'lainnya';
+            sel.addEventListener('change', async () => {
+              pgMeta.docType = sel.value;
+              if (rmActivePdfDoc && sel.value !== 'lainnya' && RM_DOC_MAP[sel.value] && RM_DOC_MAP[sel.value].needsTtd) {
+                try {
+                  rmDocSigMap[sel.value] = await inspectPageSignatureVisual(rmActivePdfDoc, p);
+                  rmActiveTtdDocId = sel.value;
+                } catch (_) {}
+              }
+              runAnalysis(true, true);
+              showToast(`Halaman ${p} dipetakan ke ${(RM_DOC_MAP[sel.value] || {}).shortName || 'Lainnya'}.`, 'info');
+            });
+
+            card.appendChild(btnImg);
+            card.appendChild(sel);
+            pdfPreviewStrip.appendChild(card);
+          }
+          pdfPreviewWrap.classList.remove('hidden');
+        }
+
+        async function openPdfZoomModal(pageNum) {
+          if (!rmActivePdfDoc || !zoomModal || !zoomCanvas) return;
+          rmZoomPageNum = Math.max(1, Math.min(rmActivePdfDoc.numPages, pageNum));
+          const targetName = rmZoomTargetDocId && RM_DOC_MAP[rmZoomTargetDocId] ? ` (${RM_DOC_MAP[rmZoomTargetDocId].shortName})` : '';
+          zoomTitle.textContent = `Halaman ${rmZoomPageNum}/${rmActivePdfDoc.numPages}${targetName} — Tarik kotak di area tanda tangan tulis tangan`;
+          zoomStatus.textContent = 'Siap pilih kotak TTD tulis tangan';
+          zoomModal.classList.remove('hidden');
+          zoomModal.classList.add('flex');
+          const page = await rmActivePdfDoc.getPage(rmZoomPageNum);
+          const vp = page.getViewport({ scale: 1.5 });
+          zoomCanvas.width = Math.round(vp.width);
+          zoomCanvas.height = Math.round(vp.height);
+          await page.render({ canvasContext: zoomCanvas.getContext('2d'), viewport: vp }).promise;
+        }
+
+        function closePdfZoomModal() {
+          if (!zoomModal) return;
+          zoomModal.classList.add('hidden');
+          zoomModal.classList.remove('flex');
+          if (zoomDragBox) zoomDragBox.classList.add('hidden');
+        }
+
+        if (btnCloseZoom) btnCloseZoom.addEventListener('click', closePdfZoomModal);
+        if (zoomModal) zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closePdfZoomModal(); });
+        if (btnOpenTtdPicker) {
+          btnOpenTtdPicker.addEventListener('click', () => {
+            if (!rmActivePdfDoc) {
+              showToast('Unggah file PDF terlebih dahulu untuk memilih area TTD.', 'info');
+              return;
+            }
+            rmZoomTargetDocId = rmActiveTtdDocId;
+            const info = rmActiveTtdDocId ? rmDocSigMap[rmActiveTtdDocId] : null;
+            openPdfZoomModal((info && info.pageNum) || rmActivePdfDoc.numPages);
+          });
+        }
+
+        // Pointer drag on zoomCanvas to pick manual TTD box
+        let dragStart = null;
+        if (zoomCanvas && zoomDragBox) {
+          zoomCanvas.addEventListener('pointerdown', (e) => {
+            const rect = zoomCanvas.getBoundingClientRect();
+            dragStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            zoomDragBox.style.left = dragStart.x + 'px';
+            zoomDragBox.style.top = dragStart.y + 'px';
+            zoomDragBox.style.width = '0px';
+            zoomDragBox.style.height = '0px';
+            zoomDragBox.classList.remove('hidden');
+          });
+          zoomCanvas.addEventListener('pointermove', (e) => {
+            if (!dragStart) return;
+            const rect = zoomCanvas.getBoundingClientRect();
+            const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+            zoomDragBox.style.left = Math.min(dragStart.x, curX) + 'px';
+            zoomDragBox.style.top = Math.min(dragStart.y, curY) + 'px';
+            zoomDragBox.style.width = Math.abs(curX - dragStart.x) + 'px';
+            zoomDragBox.style.height = Math.abs(curY - dragStart.y) + 'px';
+          });
+          window.addEventListener('pointerup', (e) => {
+            if (!dragStart) return;
+            const rect = zoomCanvas.getBoundingClientRect();
+            const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+            const x = Math.min(dragStart.x, curX);
+            const y = Math.min(dragStart.y, curY);
+            const w = Math.abs(curX - dragStart.x);
+            const h = Math.abs(curY - dragStart.y);
+            dragStart = null;
+            if (w < 18 || h < 12) return;
+            const scaleX = zoomCanvas.width / rect.width;
+            const scaleY = zoomCanvas.height / rect.height;
+            const m = measureSignatureInk(zoomCanvas, x * scaleX, y * scaleY, w * scaleX, h * scaleY);
+            let visualStatus = 'ink_empty';
+            if (m.inkRatio >= 0.012 && m.inkSpread >= 6) visualStatus = 'ink_found';
+            else if (m.inkRatio >= 0.007 && m.inkSpread >= 4) visualStatus = 'ink_borderline';
+
+            const pageObj = rmCurrentPages.find((p) => p.pageNum === rmZoomPageNum);
+            const targetDocId = rmZoomTargetDocId || (pageObj && pageObj.docType !== 'lainnya' ? pageObj.docType : rmActiveTtdDocId) || 'resume_medis';
+            rmDocSigMap[targetDocId] = {
+              ...m,
+              visualStatus,
+              pageNum: rmZoomPageNum,
+              hint: 'kotak pilihan manual'
+            };
+            rmActiveTtdDocId = targetDocId;
+            renderTtdInspectCard();
+            runAnalysis(true, true);
+            zoomStatus.textContent = `Tinta: ${(m.inkRatio * 100).toFixed(1)}% (${visualStatus === 'ink_found' ? 'Ada TTD' : visualStatus === 'ink_borderline' ? 'Perlu Cek' : 'Kosong'})`;
+            showToast(`Area TTD ${(RM_DOC_MAP[targetDocId] || {}).shortName || targetDocId} diperbarui.`, 'success');
+          });
+        }
+
+        // On-Demand Local OCR (Tesseract.js WASM in browser, 0% upload)
+        async function loadTesseractOnDemand() {
+          if (window.Tesseract) return window.Tesseract;
+          return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+            s.crossOrigin = 'anonymous';
+            s.onload = () => resolve(window.Tesseract);
+            s.onerror = () => reject(new Error('Gagal memuat mesin OCR lokal (perlu koneksi internet pertama kali untuk mengunduh model bahasa).'));
+            document.head.appendChild(s);
+          });
+        }
+
+        if (btnRunOcr) {
+          btnRunOcr.addEventListener('click', async () => {
+            if (!rmActivePdfDoc) {
+              showToast('Unggah PDF hasil scan terlebih dahulu.', 'error');
+              return;
+            }
+            btnRunOcr.disabled = true;
+            if (ocrProgressEl) ocrProgressEl.textContent = 'Memuat mesin OCR lokal di browser...';
+            try {
+              const Tesseract = await loadTesseractOnDemand();
+              const maxPages = Math.min(rmActivePdfDoc.numPages, 8);
+              const ocrPages = [];
+              let prevType = null;
+              for (let p = 1; p <= maxPages; p++) {
+                if (ocrProgressEl) ocrProgressEl.textContent = `Merender halaman ${p}/${maxPages}...`;
+                const page = await rmActivePdfDoc.getPage(p);
+                const vp = page.getViewport({ scale: 1.7 });
+                const c = document.createElement('canvas');
+                c.width = Math.round(vp.width);
+                c.height = Math.round(vp.height);
+                await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+                const res = await Tesseract.recognize(c, 'ind+eng', {
+                  logger: (m) => {
+                    if (m.status === 'recognizing text' && ocrProgressEl) {
+                      ocrProgressEl.textContent = `OCR Lokal Hal ${p}/${maxPages}: ${Math.round((m.progress || 0) * 100)}%`;
+                    }
+                  }
+                });
+                const txt = (res && res.data && res.data.text) ? res.data.text : '';
+                const docType = classifyPageText(txt, prevType);
+                prevType = docType;
+                ocrPages.push({ pageNum: p, text: txt, docType });
+              }
+              rmCurrentPages = ocrPages;
+              textInputEl.value = ocrPages.map((pg) => `--- HALAMAN ${pg.pageNum}: ${((RM_DOC_MAP[pg.docType] || {}).name || 'Lainnya').toUpperCase()} ---\n${pg.text}`).join('\n\n');
+              updateCharMeta();
+              rmDocSigMap = await inspectAllBerkasSignatures(rmActivePdfDoc, rmCurrentPages);
+              await renderPdfThumbnails(rmActivePdfDoc, rmCurrentPages);
+              if (ocrProgressEl) ocrProgressEl.textContent = `OCR selesai (${maxPages} halaman · 100% lokal)`;
+              runAnalysis(false, true);
+            } catch (err) {
+              if (ocrProgressEl) ocrProgressEl.textContent = 'Gagal menjalankan OCR lokal.';
+              showToast(err.message || 'Gagal menjalankan OCR lokal.', 'error');
+            } finally {
+              btnRunOcr.disabled = false;
+            }
+          });
+        }
+
+        // Batch Table Renderer
+        function renderBatchTable() {
+          if (!batchArea || !batchTbody || !batchStats) return;
+          if (rmBatchRecords.length < 2) {
+            batchArea.classList.add('hidden');
+            return;
+          }
+          batchArea.classList.remove('hidden');
+          const totalFiles = rmBatchRecords.length;
+          const passFiles = rmBatchRecords.filter((r) => r.issueDocNames.length === 0).length;
+          const avgPct = Math.round(rmBatchRecords.reduce((acc, r) => acc + r.pct, 0) / totalFiles);
+
+          batchMeta.textContent = `${totalFiles} bundel PDF diaudit lokal · Klik "Lihat Detail" untuk melihat pemisahan berkas & cek TTD tulis tangan.`;
+          batchStats.innerHTML = `
+            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Total File PDF</p><p class="text-base font-black text-white">${totalFiles}</p></div>
+            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Semua Berkas Lengkap</p><p class="text-base font-black text-emerald-400">${passFiles}/${totalFiles}</p></div>
+            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Perlu Dilengkapi</p><p class="text-base font-black text-rose-400">${totalFiles - passFiles}</p></div>
+            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Rata-rata Skor</p><p class="text-base font-black text-[#d8ff4f]">${avgPct}%</p></div>
+          `;
+
+          batchTbody.innerHTML = rmBatchRecords.map((rec, idx) => {
+            const isSel = idx === rmActiveBatchIndex;
+            const scoreCls = rec.issueDocNames.length === 0 ? 'text-emerald-300' : (rec.pct >= 70 ? 'text-amber-300' : 'text-rose-300');
+            const issueHtml = rec.issueDocNames.length
+              ? `<span class="text-rose-300 font-semibold">${escapeHtmlSafe(rec.issueDocNames.slice(0, 3).join(', '))}${rec.issueDocNames.length > 3 ? ` +${rec.issueDocNames.length - 3}` : ''}</span>`
+              : '<span class="text-emerald-300 font-bold">Lengkap semua</span>';
+            return `
+              <tr class="${isSel ? 'bg-[#1a1d2a]' : 'hover:bg-[#14141e]'} transition">
+                <td class="px-3 py-2 font-semibold truncate max-w-[180px]" title="${escapeHtmlSafe(rec.fileName)}">${escapeHtmlSafe(rec.fileName)}</td>
+                <td class="px-3 py-2 font-mono-code font-bold ${scoreCls}">${rec.pct}%</td>
+                <td class="px-3 py-2 text-[11px]">${issueHtml}</td>
+                <td class="px-3 py-2 font-mono-code text-[#c7a7ff]">${escapeHtmlSafe(rec.ttdSummary)}</td>
+                <td class="px-3 py-2 text-right">
+                  <button type="button" data-batch-open="${idx}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg ${isSel ? 'bg-[#d8ff4f] text-[#0a0a0d]' : 'bg-[#222230] text-zinc-200 hover:bg-[#2f2f42]'} transition">
+                    ${isSel ? 'Sedang Dibuka' : 'Lihat Detail'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+          batchTbody.querySelectorAll('[data-batch-open]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              await openBatchRecord(Number(b.getAttribute('data-batch-open')));
+            });
+          });
+        }
+
+        async function openBatchRecord(idx) {
+          const rec = rmBatchRecords[idx];
+          if (!rec) return;
+          rmActiveBatchIndex = idx;
+          rmCurrentFileName = rec.fileName;
+          rmCurrentPages = rec.pages || [];
+          rmDocSigMap = rec.sigMap || {};
+          rmActiveTtdDocId = null;
+          rmFocusedDocId = null;
+          rmDocEvaluations = rec.evaluations;
+          rmLastAnomalies = rec.anomalies;
+          textInputEl.value = rec.text;
+          updateCharMeta();
+          if (scanWarnEl) scanWarnEl.classList.toggle('hidden', !rec.isScan);
+          if (rec.pdfDoc) await renderPdfThumbnails(rec.pdfDoc, rmCurrentPages);
+          else if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
+          renderTtdInspectCard();
+          if (resultArea) resultArea.classList.remove('hidden');
+          renderRmResults();
+          renderBatchTable();
+        }
+
+        if (btnConfirmTtdYes) {
+          btnConfirmTtdYes.addEventListener('click', () => {
+            if (!rmActiveTtdDocId) return;
+            const docIdx = rmDocEvaluations.findIndex((d) => d.docId === rmActiveTtdDocId);
+            if (docIdx >= 0) {
+              const ttdItem = rmDocEvaluations[docIdx].items.find((i) => i.isTtd);
+              if (ttdItem) {
+                ttdItem.status = 'complete';
+                ttdItem.manualOverride = true;
+                ttdItem.note = 'Dikonfirmasi secara visual oleh petugas: TTD tulis tangan sudah ada.';
+                rmDocEvaluations[docIdx] = computeDocSummary(rmDocEvaluations[docIdx]);
+                renderRmResults();
+                showToast(`TTD ${rmDocEvaluations[docIdx].shortName} dikonfirmasi: Sudah ada.`, 'success');
+              }
+            }
+          });
+        }
+
+        if (btnConfirmTtdNo) {
+          btnConfirmTtdNo.addEventListener('click', () => {
+            if (!rmActiveTtdDocId) return;
+            const docIdx = rmDocEvaluations.findIndex((d) => d.docId === rmActiveTtdDocId);
+            if (docIdx >= 0) {
+              const ttdItem = rmDocEvaluations[docIdx].items.find((i) => i.isTtd);
+              if (ttdItem) {
+                ttdItem.status = 'missing';
+                ttdItem.manualOverride = true;
+                ttdItem.note = 'Dikonfirmasi secara visual oleh petugas: Belum ada tanda tangan.';
+                rmDocEvaluations[docIdx] = computeDocSummary(rmDocEvaluations[docIdx]);
+                renderRmResults();
+                showToast(`TTD ${rmDocEvaluations[docIdx].shortName} ditandai: Belum ada.`, 'info');
+              }
+            }
+          });
+        }
+
+        async function processSingleFile(file, pkgKey) {
+          if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+            const buf = await file.arrayBuffer();
+            const { pdf, pages, text, totalChars, numPages } = await extractPdfPagesAccurate(buf);
+            const sigMap = await inspectAllBerkasSignatures(pdf, pages);
+            const isScan = totalChars < 30 * numPages;
+            const ev = evaluatePagesByBerkas(pages, pkgKey, sigMap, {});
+            const audited = ev.evaluations.filter((d) => d.isRequired || d.found);
+            let totalW = 0, doneW = 0;
+            audited.forEach((d) => {
+              if (!d.found) totalW += 4;
+              else { totalW += Math.max(1, d.totalItems); doneW += d.completeItems; }
+            });
+            const pct = totalW ? Math.round((doneW / totalW) * 100) : 0;
+            const ttdReq = audited.filter((d) => d.needsTtd);
+            const ttdDone = ttdReq.filter((d) => d.ttdStatus === 'complete').length;
+            return {
+              fileName: file.name,
+              text,
+              pages,
+              pdfDoc: pdf,
+              numPages,
+              totalChars,
+              isScan,
+              sigMap,
+              evaluations: ev.evaluations,
+              anomalies: ev.anomalies,
+              pct,
+              completeDocs: audited.filter((d) => d.docStatus === 'complete').length,
+              totalDocs: audited.length,
+              issueDocNames: audited.filter((d) => d.docStatus !== 'complete').map((d) => d.shortName),
+              ttdSummary: `${ttdDone}/${ttdReq.length}`
+            };
+          } else {
+            const text = await file.text();
+            const pages = segmentRawTextToPages(text);
+            const ev = evaluatePagesByBerkas(pages, pkgKey, {}, {});
+            const audited = ev.evaluations.filter((d) => d.isRequired || d.found);
+            let totalW = 0, doneW = 0;
+            audited.forEach((d) => {
+              if (!d.found) totalW += 4;
+              else { totalW += Math.max(1, d.totalItems); doneW += d.completeItems; }
+            });
+            const pct = totalW ? Math.round((doneW / totalW) * 100) : 0;
+            const ttdReq = audited.filter((d) => d.needsTtd);
+            const ttdDone = ttdReq.filter((d) => d.ttdStatus === 'complete').length;
+            return {
+              fileName: file.name,
+              text,
+              pages,
+              pdfDoc: null,
+              numPages: pages.length,
+              totalChars: text.length,
+              isScan: false,
+              sigMap: {},
+              evaluations: ev.evaluations,
+              anomalies: ev.anomalies,
+              pct,
+              completeDocs: audited.filter((d) => d.docStatus === 'complete').length,
+              totalDocs: audited.length,
+              issueDocNames: audited.filter((d) => d.docStatus !== 'complete').map((d) => d.shortName),
+              ttdSummary: `${ttdDone}/${ttdReq.length}`
+            };
+          }
+        }
+
+        fileInputEl.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const pkgKey = formTypeEl ? formTypeEl.value : 'ranap';
+          rmBatchRecords = [];
+          rmActiveBatchIndex = -1;
+          rmFocusedDocId = null;
+          rmOptionalRequiredOverrides = {};
+          if (batchArea) batchArea.classList.add('hidden');
+          if (ocrProgressEl) ocrProgressEl.textContent = '';
+
+          try {
+            if (files.length === 1) {
+              fileStatusEl.textContent = `Memisahkan berkas di "${files[0].name}" secara lokal...`;
+              const rec = await processSingleFile(files[0], pkgKey);
+              rmCurrentFileName = rec.fileName;
+              rmCurrentPages = rec.pages;
+              rmDocSigMap = rec.sigMap;
+              rmActiveTtdDocId = null;
+              rmDocEvaluations = rec.evaluations;
+              rmLastAnomalies = rec.anomalies;
+              textInputEl.value = rec.text;
+              updateCharMeta();
+              fileStatusEl.textContent = rec.numPages
+                ? `${rec.fileName} (${rec.numPages} hal · ${rec.totalChars.toLocaleString('id-ID')} karakter)`
+                : `${rec.fileName} berhasil dibaca secara lokal`;
+              if (scanWarnEl) scanWarnEl.classList.toggle('hidden', !rec.isScan);
+              if (rec.pdfDoc) await renderPdfThumbnails(rec.pdfDoc, rmCurrentPages);
+              else if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
+              renderTtdInspectCard();
+              if (resultArea) resultArea.classList.remove('hidden');
+              renderRmResults();
+              showToast('Pemisahan & cek kelengkapan berkas RM selesai.', 'success');
+            } else {
+              for (let i = 0; i < files.length; i++) {
+                fileStatusEl.textContent = `Mode Batch: memproses ${i + 1}/${files.length} (${files[i].name})...`;
+                try {
+                  const rec = await processSingleFile(files[i], pkgKey);
+                  rmBatchRecords.push(rec);
+                } catch (_) {
+                  rmBatchRecords.push({
+                    fileName: files[i].name,
+                    text: '',
+                    pages: [],
+                    pdfDoc: null,
+                    isScan: false,
+                    sigMap: {},
+                    evaluations: [],
+                    anomalies: ['File gagal dibaca (terenkripsi atau rusak).'],
+                    pct: 0,
+                    completeDocs: 0,
+                    totalDocs: 1,
+                    issueDocNames: ['Gagal dibaca'],
+                    ttdSummary: '0/0'
+                  });
+                }
+              }
+              fileStatusEl.textContent = `Batch selesai: ${rmBatchRecords.length} file PDF diaudit 100% lokal.`;
+              await openBatchRecord(0);
+              showToast(`Batch audit ${rmBatchRecords.length} file selesai!`, 'success');
+            }
+          } catch (err) {
+            fileStatusEl.textContent = 'Gagal membaca berkas. Pastikan PDF tidak dikunci password.';
+            showToast('Gagal membaca berkas: ' + (err.message || 'format tidak didukung'), 'error');
+          }
+        });
+
+        textInputEl.addEventListener('input', () => {
+          updateCharMeta();
+          if (!rmActivePdfDoc) rmCurrentPages = [];
+        });
+        btnAnalyze.addEventListener('click', () => runAnalysis(false, !!rmActivePdfDoc));
+        formTypeEl.addEventListener('change', () => {
+          rmFocusedDocId = null;
+          if (rmCurrentPages.length || textInputEl.value.trim()) runAnalysis(true, !!rmActivePdfDoc);
+        });
+
+        filterBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            rmActiveFilter = btn.getAttribute('data-rm-filter') || 'all';
+            rmFocusedDocId = null;
+            filterBtns.forEach((b) => {
+              const act = b === btn;
+              b.className = act
+                ? 'rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d] transition'
+                : 'rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f] transition';
+            });
+            renderRmResults();
+          });
+        });
+
+        btnSample.addEventListener('click', () => {
+          rmBatchRecords = [];
+          rmActiveBatchIndex = -1;
+          rmFocusedDocId = null;
+          rmOptionalRequiredOverrides = {};
+          if (batchArea) batchArea.classList.add('hidden');
+          rmDocSigMap = {};
+          rmActiveTtdDocId = null;
+          rmActivePdfDoc = null;
+          renderTtdInspectCard();
+          rmCurrentFileName = 'Contoh_Bundel_RM_IGD_Sintetis.txt';
+          if (formTypeEl) formTypeEl.value = 'igd';
+          if (scanWarnEl) scanWarnEl.classList.add('hidden');
+          if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
+          textInputEl.value = [
+            '--- HALAMAN 1: IDENTITAS PASIEN & GENERAL CONSENT ---',
+            'No. RM: 00-48-21-90',
+            'Nama Pasien: Budi Santoso (Contoh)',
+            'Tanggal Lahir: 14 Mei 1986 (40 tahun)',
+            'Jenis Kelamin: Laki-laki',
+            'Tanda Tangan Pasien/Keluarga: Budi Santoso (paraf)',
+            '',
+            '--- HALAMAN 2: FORMULIR TRIASE IGD ---',
+            'No. RM: 00-48-21-90',
+            'Nama Pasien: Budi Santoso (Contoh)',
+            'Jam Datang: 08/12/2026 09:15 WIB',
+            'Prioritas Triase: Kuning (ATS 3)',
+            'Keluhan Utama: Demam tinggi 4 hari disertai nyeri ulu hati dan mual.',
+            'Tanda Vital: TD 120/80 mmHg, Nadi 88 x/mnt, Suhu 38,1 C, RR 20 x/mnt, SpO2 98%',
+            'Petugas Triase: Ns. Rina Kartika',
+            'Tanda Tangan: Rina K. (paraf)',
+            '',
+            '--- HALAMAN 3: ASESMEN AWAL MEDIS ---',
+            'No. RM: 00-48-21-90',
+            'Nama Pasien: Budi Santoso (Contoh)',
+            'Keluhan Utama: Demam 4 hari, mual, nyeri epigastrium.',
+            'Riwayat Alergi: Tidak ada alergi obat maupun makanan',
+            'Tanda Vital: TD 120/80 mmHg, Nadi 86 x/mnt, Suhu 37,8 C, RR 20 x/mnt',
+            'Diagnosis Kerja: Obs. Febris H-4 susp. DHF',
+            'Rencana Terapi: IVFD RL 20 tpm, Paracetamol 500 mg, Omeprazole 20 mg, cek DL',
+            'Dokter Pemeriksa: dr. Andi Wijaya',
+            'Tanda Tangan: ',
+            '',
+            '--- HALAMAN 4: RESUME MEDIS IGD ---',
+            'No. RM: 00-48-21-90',
+            'Nama Pasien: Budi Santoso (Contoh)',
+            'Tanggal Masuk: 08/12/2026',
+            'Tanggal Keluar: 08/12/2026',
+            'Diagnosis Utama: Demam Berdarah Dengue Grade I (A91)',
+            'Terapi: IVFD RL 20 tpm, Paracetamol 500 mg 3x1 tab',
+            'Kondisi Saat Pulang: Dirawat inap di bangsal penyakit dalam',
+            'Rencana Kontrol: -',
+            'DPJP: dr. Andi Wijaya, Sp.PD',
+            'Tanda Tangan: '
+          ].join('\n');
+          updateCharMeta();
+          fileStatusEl.textContent = 'Contoh bundel RM IGD dimuat (Asesmen Keperawatan sengaja tidak ada, Asesmen Medis & Resume kurang TTD/Kontrol)';
+          runAnalysis(false, false);
+        });
+
+        function wipePatientMemory(silent = false) {
+          try {
+            if (rmActivePdfDoc && typeof rmActivePdfDoc.destroy === 'function') rmActivePdfDoc.destroy();
+          } catch (_) {}
+          rmBatchRecords.forEach((rec) => {
+            try {
+              if (rec && rec.pdfDoc && typeof rec.pdfDoc.destroy === 'function') rec.pdfDoc.destroy();
+            } catch (_) {}
+          });
+          rmCurrentPages = [];
+          rmDocEvaluations = [];
+          rmLastAnomalies = [];
+          rmBatchRecords = [];
+          rmActiveBatchIndex = -1;
+          rmDocSigMap = {};
+          rmActiveTtdDocId = null;
+          rmFocusedDocId = null;
+          rmOptionalRequiredOverrides = {};
+          rmActivePdfDoc = null;
+          rmCurrentFileName = 'Teks Manual';
+          textInputEl.value = '';
+          fileInputEl.value = '';
+          fileStatusEl.textContent = 'Otomatis mendeteksi berkas per halaman · 0% upload ke server';
+          if (ocrProgressEl) ocrProgressEl.textContent = '';
+          if (scanWarnEl) scanWarnEl.classList.add('hidden');
+          if (batchArea) batchArea.classList.add('hidden');
+          if (batchTbody) batchTbody.innerHTML = '';
+          if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
+          if (pdfPreviewStrip) pdfPreviewStrip.innerHTML = '';
+          if (resultArea) resultArea.classList.add('hidden');
+          if (anomalyBox) anomalyBox.classList.add('hidden');
+          if (checklistEl) checklistEl.innerHTML = '';
+          if (docsGridEl) docsGridEl.innerHTML = '';
+          if (docSummaryStatsEl) docSummaryStatsEl.innerHTML = '';
+          if (ttdDocSelect) ttdDocSelect.innerHTML = '';
+          if (ttdCropImg) ttdCropImg.removeAttribute('src');
+          if (zoomCanvas) {
+            const zCtx = zoomCanvas.getContext('2d');
+            if (zCtx) zCtx.clearRect(0, 0, zoomCanvas.width, zoomCanvas.height);
+            zoomCanvas.width = 1;
+            zoomCanvas.height = 1;
+          }
+          renderTtdInspectCard();
+          updateCharMeta();
+          if (!silent) showToast('Seluruh data pasien, pratinjau PDF, & hasil audit dibersihkan dari RAM.', 'success');
+        }
+
+        btnReset.addEventListener('click', () => wipePatientMemory(false));
+        window.addEventListener('pagehide', () => wipePatientMemory(true));
+
+        function buildRmSummaryText() {
+          const audited = rmDocEvaluations.filter((d) => d.isRequired || d.found);
+          const completeDocs = audited.filter((d) => d.docStatus === 'complete').length;
+          const mask = maskPrivacyEl && maskPrivacyEl.checked;
+          const lines = [
+            'LAPORAN KELENGKAPAN BERKAS REKAM MEDIS (QithLab Lokal)',
+            `File: ${mask ? '[Disensor untuk Privasi]' : rmCurrentFileName}`,
+            `Paket Layanan: ${formTypeEl.options[formTypeEl.selectedIndex].text}`,
+            `Ringkasan: ${completeDocs}/${audited.length} berkas lengkap`,
+            ''
+          ];
+          if (rmLastAnomalies.length) {
+            lines.push('Peringatan Anomali / Typo:');
+            rmLastAnomalies.forEach((a, i) => lines.push(`! ${i + 1}. ${a}`));
+            lines.push('');
+          }
+          lines.push('Status Per Berkas:');
+          audited.forEach((doc, idx) => {
+            if (doc.docStatus === 'missing_doc') {
+              lines.push(`${idx + 1}. [BERKAS TIDAK ADA] ${doc.name}`);
+            } else if (doc.docStatus === 'complete') {
+              lines.push(`${idx + 1}. [LENGKAP] ${doc.name} (${formatPageRange(doc.pageNums)})`);
+            } else {
+              const miss = doc.items.filter((i) => i.status !== 'complete').map((i) => i.label).join('; ');
+              lines.push(`${idx + 1}. [TIDAK LENGKAP] ${doc.name} (${formatPageRange(doc.pageNums)}) — Kurang: ${miss}`);
+            }
+          });
+          return lines.join('\n');
+        }
+
+        btnCopyReport.addEventListener('click', async () => {
+          if (!rmDocEvaluations.length) return;
+          const txt = buildRmSummaryText();
+          const ok = await copyTextSafe(txt);
+          if (ok) showToast('Ringkasan kelengkapan per berkas disalin.', 'success');
+          else openTextModal('Ringkasan Kelengkapan Berkas RM', txt);
+        });
+
+        function downloadCsvFile(filename, rows) {
+          const esc = (s) => '"' + String(s || '').replace(/"/g, '""') + '"';
+          const csv = '\uFEFF' + rows.map((row) => row.map(esc).join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        btnExportCsv.addEventListener('click', () => {
+          if (!rmDocEvaluations.length) return;
+          const mask = maskPrivacyEl && maskPrivacyEl.checked;
+          const rows = [['Berkas RM', 'Halaman', 'Status Berkas', 'Elemen Wajib', 'Status Elemen', 'Bukti Terdeteksi', 'Catatan']];
+          rmDocEvaluations.filter((d) => d.isRequired || d.found).forEach((doc) => {
+            if (!doc.found) {
+              rows.push([doc.name, '-', 'BERKAS TIDAK ADA', '-', 'TIDAK ADA', '', 'Berkas wajib belum ditemukan di PDF']);
+              return;
+            }
+            const docSt = doc.docStatus === 'complete' ? 'LENGKAP' : 'TIDAK LENGKAP';
+            doc.items.forEach((it) => {
+              const ev = (mask && (it.id.includes('identitas') || it.id.includes('nama') || it.id.includes('no_rm') || it.id.includes('sep'))) ? '[Disensor]' : it.evidence;
+              rows.push([
+                doc.name,
+                formatPageRange(doc.pageNums),
+                docSt,
+                it.label,
+                it.status === 'complete' ? 'LENGKAP' : (it.status === 'review' ? 'PERLU CEK' : 'KURANG'),
+                ev,
+                it.note
+              ]);
+            });
+          });
+          downloadCsvFile(`audit-berkas-rm-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+          showToast('Laporan CSV per berkas RM diunduh.', 'success');
+        });
+
+        const btnExportPdf = document.getElementById('btnRmExportPdf');
+        if (btnExportPdf) {
+          btnExportPdf.addEventListener('click', async () => {
+            if (!rmDocEvaluations.length) {
+              showToast('Cek berkas terlebih dahulu sebelum membuat laporan PDF.', 'info');
+              return;
+            }
+            if (!window.PDFLib) {
+              showToast('Pustaka PDF belum siap.', 'error');
+              return;
+            }
+            try {
+              const mask = maskPrivacyEl && maskPrivacyEl.checked;
+              const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+              const pdfDoc = await PDFDocument.create();
+              const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+              const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+              const cleanAscii = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+              const wrapText = (text, maxChars) => {
+                const words = cleanAscii(text).split(' ');
+                const out = [];
+                let cur = '';
+                for (const w of words) {
+                  if ((cur + ' ' + w).trim().length > maxChars) {
+                    if (cur) out.push(cur);
+                    cur = w;
+                  } else {
+                    cur = (cur + ' ' + w).trim();
+                  }
+                }
+                if (cur) out.push(cur);
+                return out.length ? out : [''];
+              };
+
+              let page = pdfDoc.addPage([595.28, 841.89]);
+              let y = 800;
+              const marginX = 42;
+              const ensureSpace = (need) => {
+                if (y - need < 54) {
+                  page = pdfDoc.addPage([595.28, 841.89]);
+                  y = 800;
+                }
+              };
+
+              const audited = rmDocEvaluations.filter((d) => d.isRequired || d.found);
+              const completeDocs = audited.filter((d) => d.docStatus === 'complete').length;
+              const dateStr = new Date().toISOString().slice(0, 10);
+
+              page.drawRectangle({ x: marginX, y: y - 46, width: 511, height: 54, color: rgb(0.08, 0.1, 0.14) });
+              page.drawText('LAPORAN KELENGKAPAN BERKAS REKAM MEDIS', { x: marginX + 14, y: y - 18, size: 12, font: fontBold, color: rgb(0.85, 1, 0.31) });
+              page.drawText(`Tanggal: ${dateStr}  |  Berkas Lengkap: ${completeDocs}/${audited.length}  |  Privasi: ${mask ? 'Sensor Aktif' : 'Normal'}`, { x: marginX + 14, y: y - 36, size: 8.5, font: fontReg, color: rgb(0.88, 0.9, 0.94) });
+              y -= 66;
+
+              if (rmLastAnomalies.length) {
+                ensureSpace(30 + rmLastAnomalies.length * 14);
+                page.drawText('PERINGATAN ANOMALI & CEK LOGIKA:', { x: marginX, y, size: 9, font: fontBold, color: rgb(0.75, 0.12, 0.22) });
+                y -= 13;
+                rmLastAnomalies.forEach((a) => {
+                  wrapText('- ' + a, 88).forEach((ln) => {
+                    ensureSpace(14);
+                    page.drawText(ln, { x: marginX + 6, y, size: 8.2, font: fontReg, color: rgb(0.45, 0.08, 0.14) });
+                    y -= 11;
+                  });
+                });
+                y -= 8;
+              }
+
+              audited.forEach((doc) => {
+                ensureSpace(32);
+                const stTxt = doc.docStatus === 'complete' ? 'LENGKAP' : (doc.docStatus === 'missing_doc' ? 'BERKAS TIDAK ADA' : 'TIDAK LENGKAP');
+                const stCol = doc.docStatus === 'complete' ? rgb(0.05, 0.5, 0.28) : (doc.docStatus === 'missing_doc' ? rgb(0.76, 0.12, 0.22) : rgb(0.72, 0.45, 0.02));
+                page.drawRectangle({ x: marginX, y: y - 4, width: 511, height: 18, color: rgb(0.93, 0.95, 0.97) });
+                page.drawText(cleanAscii(`${doc.name} (${formatPageRange(doc.pageNums)})`), { x: marginX + 6, y: y + 1, size: 8.5, font: fontBold, color: rgb(0.1, 0.12, 0.18) });
+                page.drawText(stTxt, { x: marginX + 380, y: y + 1, size: 8.5, font: fontBold, color: stCol });
+                y -= 18;
+
+                if (!doc.found) {
+                  ensureSpace(14);
+                  page.drawText('Berkas wajib ini belum ditemukan di PDF.', { x: marginX + 10, y, size: 8, font: fontReg, color: rgb(0.55, 0.15, 0.2) });
+                  y -= 14;
+                } else {
+                  doc.items.forEach((it) => {
+                    const itSt = it.status === 'complete' ? 'LENGKAP' : (it.status === 'review' ? 'PERLU CEK' : 'KURANG');
+                    const itCol = it.status === 'complete' ? rgb(0.05, 0.5, 0.28) : (it.status === 'review' ? rgb(0.72, 0.45, 0.02) : rgb(0.76, 0.12, 0.22));
+                    const noteTxt = (mask && (it.id.includes('identitas') || it.id.includes('nama') || it.id.includes('no_rm'))) ? '[Disensor]' : (it.evidence || it.note || '-');
+                    const noteLines = wrapText(noteTxt, 42).slice(0, 2);
+                    const rowH = Math.max(1, noteLines.length) * 10 + 5;
+                    ensureSpace(rowH + 4);
+                    page.drawText(cleanAscii(it.label).slice(0, 40), { x: marginX + 10, y, size: 8, font: fontReg, color: rgb(0.15, 0.17, 0.22) });
+                    page.drawText(itSt, { x: marginX + 230, y, size: 7.8, font: fontBold, color: itCol });
+                    noteLines.forEach((ln, idx) => {
+                      page.drawText(ln, { x: marginX + 300, y: y - idx * 10, size: 7.6, font: fontReg, color: rgb(0.3, 0.34, 0.4) });
+                    });
+                    y -= rowH;
+                  });
+                }
+                y -= 6;
+              });
+
+              ensureSpace(22);
+              page.drawText('Dihasilkan 100% lokal di browser melalui QithLab (qithlab.my.id) - 0% data pasien dikirim ke server.', { x: marginX, y, size: 7.5, font: fontReg, color: rgb(0.45, 0.48, 0.54) });
+
+              const pdfBytes = await pdfDoc.save();
+              const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `laporan-berkas-rm-${dateStr}.pdf`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              showToast('Laporan PDF per berkas RM berhasil disimpan!', 'success');
+            } catch (err) {
+              showToast(`Gagal membuat laporan PDF: ${err.message}`, 'error');
+            }
+          });
+        }
+
+        if (btnExportBatchCsv) {
+          btnExportBatchCsv.addEventListener('click', () => {
+            if (!rmBatchRecords.length) return;
+            const mask = maskPrivacyEl && maskPrivacyEl.checked;
+            const rows = [['No', 'Nama File PDF', 'Skor (%)', 'Berkas Lengkap', 'TTD Tulis', 'Berkas Tidak Lengkap / Tidak Ada']];
+            rmBatchRecords.forEach((rec, i) => {
+              rows.push([
+                i + 1,
+                mask ? `Bundel_RM_${i + 1}.pdf` : rec.fileName,
+                rec.pct,
+                `${rec.completeDocs}/${rec.totalDocs}`,
+                rec.ttdSummary,
+                rec.issueDocNames.length ? rec.issueDocNames.join('; ') : 'Semua Lengkap'
+              ]);
+            });
+            downloadCsvFile(`rekap-batch-berkas-rm-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+            showToast('Rekap CSV Batch RM diunduh.', 'success');
+          });
+        }
+      })();
+  </script>
+</body>
+</html>
