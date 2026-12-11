@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>QithLab RM — Cek Kelengkapan Berkas Rekam Medis (100% Lokal)</title>
   <meta name="description" content="Alat bantu skrining kelengkapan berkas rekam medis per formulir (Triase, Asesmen, CPPT, Informed Consent, Resume Medis) 100% lokal di browser, 0% upload data pasien." />
-  <meta name="theme-color" content="#0d9488" />
+  <meta name="theme-color" content="#0a0a0d" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous"></script>
@@ -17,54 +21,375 @@
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js" integrity="sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2" crossorigin="anonymous"></script>
 
   <style>
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --ql-bg: #0a0a0d;
+      --ql-surface: #14141b;
+      --ql-surface-2: #18181f;
+      --ql-border: #252534;
+      --ql-lime: #d8ff4f;
+      --ql-purple: #c7a7ff;
+      --ql-sky: #a8dcff;
+      --ql-peach: #ffa575;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0b1120;
-      color: #e2e8f0;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--ql-bg);
+      color: #e4e4ec;
       min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
     }
-    .bento-card {
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 1.25rem;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+
+    /* Subtle QithLab Neo-Bento Ambient Glow + Dot Grid */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(680px circle at 10% -5%, rgba(216, 255, 79, 0.075), transparent 55%),
+        radial-gradient(640px circle at 92% 4%, rgba(199, 167, 255, 0.085), transparent 55%),
+        radial-gradient(520px circle at 50% 100%, rgba(168, 220, 255, 0.045), transparent 60%),
+        radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
     }
+
+    header, main, footer, .q-layer {
+      position: relative;
+      z-index: 1;
+    }
+
     .font-mono-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    html.light-theme body {
-      background: #f1f5f9;
-      color: #0f172a;
+
+    /* QithLab Neo-Bento Card */
+    .bento-card {
+      background: linear-gradient(180deg, #16161f 0%, #121219 100%);
+      border: 1px solid #252534;
+      border-radius: 1.5rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.045);
     }
-    html.light-theme .bento-card {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      box-shadow: 0 10px 28px rgba(15,23,42,0.08);
+
+    .bento-mini {
+      background: #14141b;
+      border: 1px solid #242433;
+      border-radius: 1.25rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.035);
     }
-    html.light-theme .bg-\[\#111116\],
-    html.light-theme .bg-\[\#18181f\],
-    html.light-theme .bg-\[\#0a0a0d\] {
-      background-color: #f8fafc !important;
-      border-color: #cbd5e1 !important;
+
+    /* QithLab Studio Input */
+    .studio-input {
+      background-color: #0d0d13;
+      border: 1px solid #272738;
+      color: #f4f4f6;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
-    html.light-theme .text-white,
-    html.light-theme .text-zinc-100,
-    html.light-theme .text-zinc-200 {
+    .studio-input:hover {
+      border-color: #383850;
+    }
+    .studio-input:focus {
+      border-color: #d8ff4f;
+      box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.14);
+      background-color: #0f0f17;
+    }
+    select.studio-input option {
+      background-color: #14141b;
+      color: #f4f4f6;
+    }
+
+    /* Tactile Button Bounce + Neon Touch Ripple (Zero SFX) */
+    button, .q-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    button:not(:disabled):active, .q-btn:active {
+      transform: scale(0.965);
+    }
+    .q-ripple-dot {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, rgba(216, 255, 79, 0.42) 0%, rgba(199, 167, 255, 0.18) 60%, transparent 100%);
+      animation: qRippleAnim 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    @keyframes qRippleAnim {
+      to {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    /* Zoom-Fade Pop-ups */
+    @keyframes qZoomFadeIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .q-zoom-fade {
+      animation: qZoomFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Dropzone Active State */
+    .rm-dropzone-active {
+      border-color: #d8ff4f !important;
+      background-color: rgba(216, 255, 79, 0.08) !important;
+      box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.16);
+    }
+
+    /* =============================================
+       QITHLAB SIGNATURE COLORFUL ANIMATIONS
+       ============================================= */
+    @keyframes qSpectrumFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes qAmbientFloat {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      33% { transform: translate3d(24px, -16px, 0) scale(1.06); }
+      66% { transform: translate3d(-18px, 14px, 0) scale(0.96); }
+    }
+    @keyframes qStaggerIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes qBarSheen {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+    @keyframes qPulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(216, 255, 79, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(216, 255, 79, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(216, 255, 79, 0); }
+    }
+
+    /* Top Neon Spectrum Accent Bar */
+    .q-spectrum-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #d8ff4f, #a8dcff, #c7a7ff, #ffa575, #d8ff4f);
+      background-size: 260% 100%;
+      animation: qSpectrumFlow 7s ease infinite;
+    }
+
+    /* Animated Ambient Orbs (Gentle & Non-Distracting) */
+    .q-orb-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .q-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(78px);
+      opacity: 0.22;
+      animation: qAmbientFloat 16s ease-in-out infinite;
+    }
+    .q-orb-lime { width: 340px; height: 340px; top: -110px; left: -60px; background: #d8ff4f; animation-delay: 0s; }
+    .q-orb-purple { width: 360px; height: 360px; top: 40px; right: -90px; background: #c7a7ff; animation-delay: -5s; }
+    .q-orb-sky { width: 300px; height: 300px; bottom: -100px; left: 38%; background: #a8dcff; animation-delay: -10s; opacity: 0.14; }
+    .q-orb-peach { width: 240px; height: 240px; bottom: 12%; right: 8%; background: #ffa575; animation-delay: -7s; opacity: 0.12; }
+
+    html.light-theme .q-orb { opacity: 0.12; filter: blur(90px); }
+    html.light-theme .q-spectrum-bar {
+      background: linear-gradient(90deg, #16a34a, #0284c7, #7c3aed, #ea580c, #16a34a);
+      background-size: 260% 100%;
+    }
+
+    /* Kinetic QithLab Brand Wordmark (Sweeping Shimmer + Gentle Wave) */
+    @keyframes qLetterSweep {
+      0%, 62%, 100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        color: #ffffff;
+        text-shadow: none;
+      }
+      14% {
+        opacity: 0.35;
+        transform: translateY(1px) scale(0.96);
+        color: #a8dcff;
+      }
+      28% {
+        opacity: 1;
+        transform: translateY(-2.5px) scale(1.06);
+        color: #d8ff4f;
+        text-shadow: 0 0 14px rgba(216, 255, 79, 0.55);
+      }
+      44% {
+        opacity: 0.92;
+        transform: translateY(-1px) scale(1.02);
+        color: #c7a7ff;
+        text-shadow: 0 0 10px rgba(199, 167, 255, 0.4);
+      }
+    }
+    @keyframes qLetterSweepLight {
+      0%, 62%, 100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        color: #0f172a;
+      }
+      14% {
+        opacity: 0.55;
+        transform: translateY(1px) scale(0.97);
+        color: #0369a1;
+      }
+      28% {
+        opacity: 1;
+        transform: translateY(-2.5px) scale(1.06);
+        color: #15803d;
+      }
+      44% {
+        opacity: 0.95;
+        transform: translateY(-1px) scale(1.02);
+        color: #6d28d9;
+      }
+    }
+    .q-wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      letter-spacing: -0.025em;
+    }
+    .q-wordmark span {
+      display: inline-block;
+      animation: qLetterSweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    html.light-theme .q-wordmark span {
+      animation-name: qLetterSweepLight;
+    }
+    .q-wordmark span:nth-child(1) { animation-delay: 0.00s; }
+    .q-wordmark span:nth-child(2) { animation-delay: 0.09s; }
+    .q-wordmark span:nth-child(3) { animation-delay: 0.18s; }
+    .q-wordmark span:nth-child(4) { animation-delay: 0.27s; }
+    .q-wordmark span:nth-child(5) { animation-delay: 0.36s; }
+    .q-wordmark span:nth-child(6) { animation-delay: 0.45s; }
+    .q-wordmark span:nth-child(7) { animation-delay: 0.54s; }
+
+    /* Hero Accent Text Shimmer */
+    @keyframes qHeroAccentFlow {
+      0%, 100% { color: #d8ff4f; text-shadow: 0 0 18px rgba(216, 255, 79, 0.22); }
+      50% { color: #a8dcff; text-shadow: 0 0 18px rgba(168, 220, 255, 0.25); }
+    }
+    .q-hero-accent {
+      animation: qHeroAccentFlow 5s ease-in-out infinite;
+    }
+    html.light-theme .q-hero-accent {
+      animation: none;
+      color: #166534 !important;
+      text-shadow: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .q-wordmark span, .q-hero-accent { animation: none !important; }
+    }
+
+    /* Brand Logo Soft Pulse + Hover Tilt */
+    @keyframes qPulseRingLight {
+      0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.28); }
+      70% { box-shadow: 0 0 0 7px rgba(21, 128, 61, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
+    }
+    .q-brand-mark {
+      animation: qPulseRing 3.6s ease-out infinite;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+    html.light-theme .q-brand-mark {
+      background: linear-gradient(135deg, #d8ff4f 0%, #bef264 100%) !important;
+      border-color: #65a30d !important;
       color: #0f172a !important;
+      box-shadow: 0 4px 12px rgba(77, 124, 15, 0.18) !important;
+      animation: qPulseRingLight 3.6s ease-out infinite;
     }
-    html.light-theme .text-zinc-300,
-    html.light-theme .text-zinc-400,
-    html.light-theme .text-zinc-500 {
-      color: #475569 !important;
+    html.light-theme .q-live-dot {
+      background-color: #16a34a !important;
+      animation: qPulseRingLight 2.2s ease-out infinite;
     }
-    html.light-theme select,
-    html.light-theme input,
-    html.light-theme textarea {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-      border-color: #cbd5e1 !important;
+    .q-brand-mark:hover {
+      transform: rotate(-6deg) scale(1.06);
     }
+
+    /* Bento Card Hover Lift & Subtle Glow */
+    .bento-mini {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .bento-mini:hover {
+      transform: translateY(-2px);
+      border-color: rgba(216, 255, 79, 0.32);
+    }
+    html.light-theme .bento-mini:hover {
+      border-color: #65a30d !important;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Staggered Card Reveal */
+    .q-stagger-card {
+      animation: qStaggerIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .q-stagger-card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Progress Bar Sheen Sweep */
+    .q-bar-animated {
+      position: relative;
+      overflow: hidden;
+    }
+    .q-bar-animated::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+      animation: qBarSheen 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Primary CTA Subtle Neon Shimmer */
+    .q-cta-glow {
+      box-shadow: 0 0 0 0 rgba(216, 255, 79, 0.35), 0 8px 24px rgba(216, 255, 79, 0.18);
+    }
+    .q-cta-glow:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 28px rgba(216, 255, 79, 0.35), 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Live Status Dot */
+    .q-live-dot {
+      animation: qPulseRing 2.2s ease-out infinite;
+    }
+
+    /* Confetti Overlay Canvas */
+    #qConfettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .q-orb, .q-spectrum-bar, .q-brand-mark, .q-bar-animated::after, .q-live-dot, .q-stagger-card {
+        animation: none !important;
+      }
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0c0c11; }
+    ::-webkit-scrollbar-thumb { background: #29293a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b3b52; }
+
+    /* Toast Host */
     #rmToastHost {
       position: fixed;
       bottom: 20px;
@@ -75,315 +400,773 @@
       gap: 8px;
       pointer-events: none;
     }
+
+    /* =============================================
+       LIGHT THEME — High-Contrast & Ramah Mata (WCAG AAA)
+       ============================================= */
+    html.light-theme { color-scheme: light; }
+    html.light-theme body {
+      background-color: #eef2f6;
+      color: #0f172a;
+    }
+    html.light-theme body::before {
+      background:
+        radial-gradient(640px circle at 10% -5%, rgba(22, 163, 74, 0.06), transparent 55%),
+        radial-gradient(640px circle at 92% 4%, rgba(109, 40, 217, 0.05), transparent 55%),
+        radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    html.light-theme header {
+      background-color: rgba(255, 255, 255, 0.94) !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+    }
+    html.light-theme .bento-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+    html.light-theme .bento-mini {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    }
+    html.light-theme .studio-input,
+    html.light-theme select,
+    html.light-theme input,
+    html.light-theme textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1.5px solid #94a3b8 !important;
+    }
+    html.light-theme .studio-input::placeholder,
+    html.light-theme input::placeholder,
+    html.light-theme textarea::placeholder {
+      color: #475569 !important;
+      opacity: 1;
+    }
+    html.light-theme select.studio-input option {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    html.light-theme .studio-input:focus {
+      border-color: #15803d !important;
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.18) !important;
+      background-color: #ffffff !important;
+    }
+
+    /* Sub-surfaces & Cards */
+    html.light-theme .bg-\[\#0a0a0d\],
+    html.light-theme .bg-\[\#0d0d13\],
+    html.light-theme .bg-\[\#0e0e14\],
+    html.light-theme .bg-\[\#101016\],
+    html.light-theme .bg-\[\#101017\],
+    html.light-theme .bg-\[\#10121a\],
+    html.light-theme .bg-\[\#101318\],
+    html.light-theme .bg-\[\#111118\],
+    html.light-theme .bg-\[\#14141b\],
+    html.light-theme .bg-\[\#151520\],
+    html.light-theme .bg-\[\#161621\],
+    html.light-theme .bg-\[\#18181f\],
+    html.light-theme .bg-\[\#1a1a24\],
+    html.light-theme .bg-\[\#1a1d2a\],
+    html.light-theme .bg-\[\#1d1d29\],
+    html.light-theme .bg-\[\#1d1d2b\],
+    html.light-theme .bg-\[\#1f1f2c\],
+    html.light-theme .bg-\[\#1f1f2e\] {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+    }
+    /* Progress bar track clearly visible */
+    html.light-theme .bg-\[\#222230\] {
+      background-color: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.light-theme .bg-black\/35,
+    html.light-theme .bg-white\/\[0\.06\],
+    html.light-theme .bg-white\/5 {
+      background-color: #e2e8f0 !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Clean light-mode hover states (no dark flash!) */
+    html.light-theme button:hover:not(.bg-\[\#d8ff4f\]):not(.bg-rose-500):not(.bg-emerald-500):not(.bg-amber-400),
+    html.light-theme a.q-btn:hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-color: #64748b !important;
+    }
+
+    /* Dropzone in Light Theme */
+    html.light-theme #rmDropzone {
+      background-color: #f7fee7 !important;
+      border-color: #4d7c0f !important;
+      border-width: 2px !important;
+    }
+    html.light-theme #rmDropzone:hover {
+      background-color: #ecfccb !important;
+      border-color: #365314 !important;
+    }
+
+    /* High-Contrast Typography (WCAG AAA >= 7:1) */
+    html.light-theme .text-white,
+    html.light-theme .text-zinc-100,
+    html.light-theme .text-zinc-200 {
+      color: #0f172a !important;
+    }
+    html.light-theme .text-zinc-300,
+    html.light-theme .text-zinc-400,
+    html.light-theme .text-zinc-500 {
+      color: #334155 !important;
+    }
+
+    /* QithLab Lime Accents -> Deep Forest Green text on crisp lime/soft-lime backgrounds */
+    html.light-theme .text-\[\#d8ff4f\] {
+      color: #166534 !important;
+    }
+    html.light-theme .bg-\[\#d8ff4f\] {
+      background-color: #d8ff4f !important;
+      color: #0f172a !important;
+      border: 1.5px solid #4d7c0f !important;
+      box-shadow: 0 2px 8px rgba(77, 124, 15, 0.18) !important;
+    }
+    html.light-theme .bg-\[\#d8ff4f\]:hover {
+      background-color: #c8f235 !important;
+      color: #0f172a !important;
+    }
+    html.light-theme .bg-\[\#d8ff4f\]\/12,
+    html.light-theme .bg-\[\#d8ff4f\]\/15 {
+      background-color: #ecfccb !important;
+      border-color: #65a30d !important;
+      color: #166534 !important;
+    }
+    html.light-theme .border-l-\[\#d8ff4f\] {
+      border-left-color: #15803d !important;
+      border-left-width: 4px !important;
+    }
+
+    /* Lavender Purple -> Deep Violet (#5b21b6) on soft violet tint */
+    html.light-theme .text-\[\#c7a7ff\] {
+      color: #5b21b6 !important;
+    }
+    html.light-theme .bg-\[\#c7a7ff\]\/10,
+    html.light-theme .bg-\[\#c7a7ff\]\/12,
+    html.light-theme .bg-\[\#c7a7ff\]\/15 {
+      background-color: #f3e8ff !important;
+      border-color: #9333ea !important;
+      color: #5b21b6 !important;
+    }
+
+    /* Sky Cyan -> Deep Ocean Blue (#075985) on soft sky tint */
+    html.light-theme .text-\[\#a8dcff\],
+    html.light-theme .text-sky-300 {
+      color: #075985 !important;
+    }
+    html.light-theme .bg-\[\#a8dcff\]\/12,
+    html.light-theme .bg-\[\#a8dcff\]\/15,
+    html.light-theme .bg-sky-500\/15 {
+      background-color: #e0f2fe !important;
+      border-color: #0284c7 !important;
+      color: #075985 !important;
+    }
+
+    /* Warm Peach / Amber -> Deep Burnt Orange (#9a3412) on soft warm tint */
+    html.light-theme .text-\[\#ffa575\],
+    html.light-theme .text-amber-200,
+    html.light-theme .text-amber-200\/90,
+    html.light-theme .text-amber-300,
+    html.light-theme .text-amber-300\/90 {
+      color: #9a3412 !important;
+    }
+    html.light-theme .bg-\[\#ffa575\]\/10,
+    html.light-theme .bg-amber-500\/15,
+    html.light-theme .bg-amber-500\/20 {
+      background-color: #ffedd5 !important;
+      border-color: #ea580c !important;
+      color: #9a3412 !important;
+    }
+    html.light-theme #btnRmRunOcr.bg-\[\#ffa575\] {
+      background-color: #ea580c !important;
+      color: #ffffff !important;
+    }
+    html.light-theme #rmDocSummaryStats .bg-\[\#ffa575\] {
+      background-color: #fed7aa !important;
+      border: 1.5px solid #ea580c !important;
+    }
+    html.light-theme #rmDocSummaryStats .bg-\[\#c7a7ff\] {
+      background-color: #e9d5ff !important;
+      border: 1.5px solid #9333ea !important;
+    }
+    html.light-theme #rmDocSummaryStats .bg-\[\#a8dcff\] {
+      background-color: #bae6fd !important;
+      border: 1.5px solid #0284c7 !important;
+    }
+
+    /* Emerald Success -> Deep Emerald (#065f46) on soft mint tint */
+    html.light-theme .text-emerald-300,
+    html.light-theme .text-emerald-300\/90,
+    html.light-theme .text-emerald-400 {
+      color: #065f46 !important;
+    }
+    html.light-theme .bg-emerald-500\/15,
+    html.light-theme .bg-emerald-500\/18,
+    html.light-theme .bg-emerald-500\/20 {
+      background-color: #d1fae5 !important;
+      border-color: #059669 !important;
+      color: #065f46 !important;
+    }
+
+    /* Rose Error / Missing -> Deep Crimson (#9f1239) on soft rose tint */
+    html.light-theme .text-rose-100,
+    html.light-theme .text-rose-200,
+    html.light-theme .text-rose-300,
+    html.light-theme .text-rose-300\/90,
+    html.light-theme .text-rose-400 {
+      color: #9f1239 !important;
+    }
+    html.light-theme .bg-rose-500\/10,
+    html.light-theme .bg-rose-500\/12,
+    html.light-theme .bg-rose-500\/15,
+    html.light-theme .bg-rose-500\/20 {
+      background-color: #ffe4e6 !important;
+      border-color: #e11d48 !important;
+      color: #9f1239 !important;
+    }
+
+    /* Solid Active Status Pills (Protect text contrast!) */
+    html.light-theme .bg-emerald-500 {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+      border-color: #047857 !important;
+    }
+    html.light-theme .bg-amber-400 {
+      background-color: #d97706 !important;
+      color: #ffffff !important;
+      border-color: #b45309 !important;
+    }
+    html.light-theme .bg-rose-500 {
+      background-color: #dc2626 !important;
+      color: #ffffff !important;
+      border-color: #b91c1c !important;
+    }
+
+    /* Progress Bar Fills in Light Mode (Vibrant & Clear against #e2e8f0 track) */
+    html.light-theme .rm-bar-complete { background-color: #16a34a !important; }
+    html.light-theme .rm-bar-incomplete { background-color: #d97706 !important; }
+    html.light-theme .rm-bar-missing { background-color: #dc2626 !important; }
+    html.light-theme .rm-bar-optional { background-color: #64748b !important; }
+    html.light-theme .bg-emerald-400 { background-color: #16a34a !important; }
+    html.light-theme .bg-rose-400 { background-color: #dc2626 !important; }
+
+    /* Optional Badge in Light Mode */
+    html.light-theme .bg-zinc-700\/40 {
+      background-color: #e2e8f0 !important;
+      border-color: #94a3b8 !important;
+      color: #334155 !important;
+    }
+
+    /* Borders & Dividers */
+    html.light-theme .border-white\/10,
+    html.light-theme .border-white\/5,
+    html.light-theme .border-white\/\[0\.06\],
+    html.light-theme .border-white\/\[0\.07\],
+    html.light-theme .border-\[\#222230\],
+    html.light-theme .border-\[\#242432\],
+    html.light-theme .border-\[\#242434\],
+    html.light-theme .border-\[\#262636\],
+    html.light-theme .border-\[\#2a2a3a\],
+    html.light-theme .border-\[\#2e2e3f\] {
+      border-color: #cbd5e1 !important;
+    }
+    html.light-theme .divide-\[\#1f1f2b\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Toast in Light Mode */
+    html.light-theme #rmToastHost > div {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+    }
   </style>
 </head>
-<body class="antialiased selection:bg-teal-500/30 selection:text-teal-200">
-  <!-- Clinical Top Bar -->
-  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#0b1120]/90 border-b border-slate-800/80">
+<body class="antialiased selection:bg-[#d8ff4f]/30 selection:text-[#d8ff4f]">
+  <!-- Ambient Animated Neon Glow Orbs (QithLab Signature) -->
+  <div class="q-orb-layer" aria-hidden="true">
+    <div class="q-orb q-orb-lime"></div>
+    <div class="q-orb q-orb-purple"></div>
+    <div class="q-orb q-orb-sky"></div>
+    <div class="q-orb q-orb-peach"></div>
+  </div>
+  <canvas id="qConfettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- QithLab Neo-Bento Top Bar -->
+  <header class="relative z-40 backdrop-blur-xl bg-[#0a0a0d]/85 border-b border-white/[0.07]">
+    <div class="q-spectrum-bar"></div>
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-400/40 flex items-center justify-center text-teal-400">
-          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        <div class="q-brand-mark w-10 h-10 rounded-2xl bg-[#14141c] border border-[#d8ff4f]/45 text-[#d8ff4f] flex items-center justify-center shadow-[0_0_20px_rgba(216,255,79,0.18)] shrink-0">
+          <i data-lucide="clipboard-check" class="w-5 h-5 stroke-[2.3]"></i>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">QithLab <span class="text-teal-400">RM</span></h1>
-            <span class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">100% LOKAL · 0% UPLOAD</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-black leading-none">
+              <span class="q-wordmark" aria-label="QithLab"><span>Q</span><span>i</span><span>t</span><span>h</span><span>L</span><span>a</span><span>b</span></span>
+            </h1>
+            <span class="text-[10px] font-mono-code font-extrabold px-2 py-0.5 rounded-full bg-[#d8ff4f]/15 text-[#d8ff4f] border border-[#d8ff4f]/35">RM</span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono-code font-bold px-2.5 py-0.5 rounded-full bg-[#c7a7ff]/10 text-[#c7a7ff] border border-[#c7a7ff]/25">
+              <span class="q-live-dot w-2 h-2 rounded-full bg-[#d8ff4f]"></span>
+              100% LOKAL · 0% UPLOAD
+            </span>
           </div>
-          <p class="text-[11px] text-slate-400">Skrining Kelengkapan Berkas Rekam Medis Per Formulir</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Cek Kelengkapan Berkas Rekam Medis Per Formulir</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="btnInstallPwa" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold transition">
+        <button id="btnInstallPwa" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold shadow-[0_0_20px_rgba(216,255,79,0.2)]">
           <i data-lucide="download" class="w-3.5 h-3.5"></i> Install Offline
         </button>
-        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
-          <i data-lucide="sun" class="w-3.5 h-3.5"></i> <span id="themeToggleLabel">Tema Terang</span>
+        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#18181f] hover:bg-[#22222d] text-zinc-200 border border-[#2a2a3a] text-xs font-bold">
+          <i id="themeToggleIcon" data-lucide="sun" class="w-3.5 h-3.5 text-[#ffa575]"></i>
+          <span id="themeToggleLabel">Tema Terang</span>
         </button>
-        <a href="https://qithlab.my.id" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-700 text-slate-300 border border-slate-700/80 text-xs font-semibold transition">
-          QithLab Utama ↗
+        <a href="https://qithlab.my.id" target="_blank" rel="noopener noreferrer" class="q-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#18181f] hover:bg-[#22222d] hover:border-[#d8ff4f]/45 text-zinc-200 hover:text-[#d8ff4f] border border-[#2a2a3a] text-xs font-bold">
+          <span>QithLab Utama</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Privacy Banner -->
-  <div class="max-w-5xl mx-auto px-4 pt-4">
-    <div class="rounded-2xl bg-teal-500/10 border border-teal-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-200">
+  <!-- Neo-Bento Privacy & Capability Strip -->
+  <section class="max-w-5xl mx-auto px-4 pt-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-8 bento-mini px-4 py-3.5 flex items-center gap-3 border-l-2 border-l-[#d8ff4f]">
+        <div class="w-9 h-9 rounded-xl bg-[#d8ff4f]/12 border border-[#d8ff4f]/30 text-[#d8ff4f] flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        </div>
+        <div class="text-xs leading-relaxed text-zinc-300">
+          <strong class="text-white font-extrabold">Privasi Data Pasien Terjaga 100%:</strong>
+          Semua pembacaan PDF, OCR scan, dan cek tinta TTD berjalan murni di RAM perangkatmu—nol pengiriman data ke server.
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bento-mini px-4 py-3 flex flex-wrap items-center justify-start lg:justify-end gap-1.5">
+        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#d8ff4f]/12 text-[#d8ff4f] border border-[#d8ff4f]/25">
+          <i data-lucide="file-stack" class="w-3 h-3"></i> 10 Jenis Berkas
+        </span>
+        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#c7a7ff]/12 text-[#c7a7ff] border border-[#c7a7ff]/25">
+          <i data-lucide="pen-tool" class="w-3 h-3"></i> Cek TTD Visual
+        </span>
+        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#a8dcff]/12 text-[#a8dcff] border border-[#a8dcff]/25">
+          <i data-lucide="scan-text" class="w-3 h-3"></i> OCR &amp; Batch
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main RM Checker Workspace -->
+  <main class="max-w-5xl mx-auto px-4 py-5">
+    <section id="toolPanelRekamMedis" class="bento-card p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/[0.06]">
+        <div class="max-w-2xl">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-[#d8ff4f]/12 border border-[#d8ff4f]/30 text-[#d8ff4f] inline-flex items-center justify-center shrink-0">
+              <i data-lucide="scan-search" class="w-4 h-4"></i>
+            </span>
+            <h2 class="text-base sm:text-lg font-black tracking-tight text-white">
+              Cek Kelengkapan Berkas Rekam Medis <span class="q-hero-accent text-[#d8ff4f]">Per Formulir</span>
+            </h2>
+          </div>
+          <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+            Memisahkan isi PDF RM per berkas (Triase, Asesmen Medis, Asesmen Keperawatan, CPPT, Informed Consent, Penunjang, Edukasi, Resume Medis) agar langsung terlihat berkas mana yang tidak lengkap atau belum ada, plus cek TTD tulis tangan visual &amp; OCR lokal.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnRmToggleCustom" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#242434] text-[#a8dcff] border border-[#a8dcff]/30">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            Item Kustom (<span id="rmCustomCountBadge">0</span>)
+          </button>
+          <button id="btnRmSample" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1d1d29] hover:bg-[#282838] text-zinc-100 border border-white/10">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#c7a7ff]"></i>
+            Muat Contoh
+          </button>
+          <button id="btnRmToggleInputPanel" type="button" class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#252534] text-[#d8ff4f] border border-[#d8ff4f]/35" title="Lipat atau buka panel unggah PDF & teks">
+            ▼ Buka Input
+          </button>
+          <button id="btnRmReset" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 text-rose-300 border border-rose-500/30" title="Hapus berkas & data pasien dari memori browser">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Bersihkan Memori
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Custom Facility Checklist Drawer -->
+      <div id="rmCustomRulesPanel" class="hidden q-zoom-fade rounded-2xl bg-[#101017] border border-[#a8dcff]/30 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold text-white">Item Wajib Kustom Faskes (Tersimpan Lokal di Browser)</p>
+            <p class="text-[11px] text-zinc-400">Tambahkan elemen wajib khas RS/Klinik/Puskesmasmu ke berkas RM tertentu (mis. Skrining Gizi di Asesmen Keperawatan, atau No. Register di Identitas).</p>
+          </div>
+          <button id="btnRmCloseCustom" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1d1d29] text-zinc-300 hover:text-white border border-white/10">Tutup</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="rmCustomLabel" type="text" placeholder="Nama elemen, mis. Skrining Risiko Jatuh" class="studio-input sm:col-span-4 rounded-xl px-3 py-2.5 text-xs text-zinc-100 placeholder-zinc-500" />
+          <input id="rmCustomKeywords" type="text" placeholder="Kata kunci (pisahkan koma), mis. risiko jatuh, morse, humpty dumpty" class="studio-input sm:col-span-4 rounded-xl px-3 py-2.5 text-xs text-zinc-100 placeholder-zinc-500" />
+          <select id="rmCustomDocType" class="studio-input sm:col-span-3 rounded-xl px-2.5 py-2.5 text-xs text-zinc-100">
+            <option value="triase">Berkas: Triase IGD</option>
+            <option value="asesmen_medis">Berkas: Asesmen Awal Medis</option>
+            <option value="asesmen_keperawatan">Berkas: Asesmen Keperawatan</option>
+            <option value="cppt">Berkas: CPPT / SOAP</option>
+            <option value="resume_medis" selected>Berkas: Resume Medis</option>
+            <option value="identitas_sep">Berkas: Identitas &amp; SEP</option>
+            <option value="informed_consent">Berkas: Informed Consent</option>
+            <option value="penunjang">Berkas: Hasil Penunjang</option>
+            <option value="tindakan_op">Berkas: Laporan Tindakan/Op</option>
+            <option value="edukasi">Berkas: Edukasi Pasien</option>
+          </select>
+          <button id="btnRmAddCustom" type="button" class="sm:col-span-1 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold px-3 py-2.5">+ Add</button>
+        </div>
+        <div id="rmCustomRulesList" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Input & Preset Row -->
+      <div id="rmInputPanelWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 space-y-3">
+          <div>
+            <label for="rmFormType" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Paket Berkas Layanan</label>
+            <select id="rmFormType" class="studio-input w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold text-zinc-100">
+              <option value="ranap">Rawat Inap (Identitas, Triase, Asesmen Medis, Keperawatan, CPPT, Edukasi, Resume)</option>
+              <option value="igd">IGD / Gawat Darurat (Identitas, Triase, Asesmen Medis, Keperawatan, Resume IGD)</option>
+              <option value="bpjs">Klaim BPJS / INA-CBGs (SEP, Asesmen Medis, CPPT, Penunjang, Resume + ICD)</option>
+              <option value="rajal">Rawat Jalan / Poliklinik (Identitas, Asesmen Medis / SOAP, Penunjang, Kontrol)</option>
+            </select>
+          </div>
+
+          <label id="rmDropzone" for="rmFileInput" class="group block rounded-2xl border border-dashed border-[#d8ff4f]/35 bg-[#0e0e14] hover:bg-[#13131d] hover:border-[#d8ff4f]/75 p-5 text-center cursor-pointer transition">
+            <input id="rmFileInput" type="file" multiple accept=".pdf,.txt,.csv,.json,application/pdf,text/plain" class="hidden" />
+            <div class="w-11 h-11 rounded-2xl bg-[#d8ff4f]/12 border border-[#d8ff4f]/30 text-[#d8ff4f] inline-flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
+              <i data-lucide="file-search" class="w-5 h-5"></i>
+            </div>
+            <p class="text-xs font-extrabold text-white">Pilih atau Seret 1 PDF Bundel RM / Banyak PDF (Batch)</p>
+            <p id="rmFileStatus" class="text-[11px] text-zinc-400 mt-1">Otomatis mendeteksi berkas per halaman · 0% upload ke server</p>
+          </label>
+
+          <div id="rmScanWarning" class="hidden q-zoom-fade rounded-2xl bg-[#ffa575]/10 border border-[#ffa575]/35 p-3.5 text-[11px] text-amber-200 leading-relaxed space-y-2.5">
+            <div>
+              <p class="font-extrabold text-[#ffa575]">PDF Terdeteksi Hasil Scan (Tanpa Lapisan Teks)</p>
+              <p class="mt-0.5 text-zinc-300">Jalankan OCR lokal untuk membaca isi tiap halaman, atau atur label jenis berkas tiap halaman &amp; tarik kotak TTD tulis tangan secara manual di pratinjau halaman.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnRmRunOcr" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-2 rounded-xl bg-[#ffa575] hover:brightness-105 text-[#0a0a0d]">
+                <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+                Baca Teks Scan (OCR Lokal)
+              </button>
+              <span id="rmOcrProgress" class="text-[10px] font-mono-code text-[#ffa575]"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="rmTextInput" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Teks Dokumen / Hasil Ekstraksi Per Halaman</label>
+            <span id="rmCharMeta" class="text-[10px] font-mono-code text-zinc-500">0 karakter · 0 baris</span>
+          </div>
+          <textarea id="rmTextInput" rows="7" placeholder="Unggah PDF Rekam Medis di kiri (otomatis dipisah per halaman &amp; jenis berkas), atau tempel teks berkas RM di sini..." class="studio-input w-full flex-1 rounded-2xl p-3.5 text-xs font-mono-code text-zinc-200 placeholder-zinc-500 leading-relaxed resize-y"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <label class="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+              <input id="rmMaskPrivacy" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-[#d8ff4f]" />
+              Sensor Nama/No.RM saat salin &amp; ekspor
+            </label>
+            <button id="btnRmAnalyze" type="button" class="q-cta-glow inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-black tracking-tight">
+              <i data-lucide="scan-search" class="w-4 h-4"></i>
+              Cek Kelengkapan Berkas
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Mode Rekapitulasi Table (appears when 2+ files uploaded) -->
+      <div id="rmBatchArea" class="hidden q-zoom-fade rounded-2xl bg-[#101017] border border-[#d8ff4f]/25 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-[#d8ff4f]"></i>
+              Rekapitulasi Cek Massal (Batch PDF)
+            </h3>
+            <p id="rmBatchMeta" class="text-[11px] text-zinc-400 mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnRmBatchPrev" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">
+              ← Sebelumnya
+            </button>
+            <button id="btnRmBatchMarkNext" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-2 rounded-xl bg-[#a8dcff] hover:brightness-105 text-[#0a0a0d]">
+              ✓ Tandai Dicek &amp; Lanjut →
+            </button>
+            <button id="btnRmBatchNext" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">
+              Berikutnya →
+            </button>
+            <button id="btnRmExportBatchCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-2 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d]">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Unduh Rekap Batch (CSV)
+            </button>
+          </div>
+        </div>
+        <div id="rmBatchStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        <div class="overflow-x-auto rounded-xl border border-[#222230]">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-[#161621] text-zinc-400 uppercase text-[10px]">
+              <tr>
+                <th class="px-3 py-2.5 w-10 text-center">Cek</th>
+                <th class="px-3 py-2.5">File PDF</th>
+                <th class="px-3 py-2.5">Skor</th>
+                <th class="px-3 py-2.5">Berkas Kurang / Tidak Ada</th>
+                <th class="px-3 py-2.5">TTD Tulis</th>
+                <th class="px-3 py-2.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rmBatchTbody" class="divide-y divide-[#1f1f2b] text-zinc-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PDF Visual Preview Strip (with per-page Berkas selector + Zoom/TTD Crop) -->
+      <div id="rmPdfPreviewWrap" class="hidden q-zoom-fade rounded-2xl bg-[#101016] border border-[#242432] p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-zinc-300">Pemetaan Halaman PDF → Jenis Berkas (Klik gambar untuk Zoom &amp; pilih kotak TTD tulis tangan)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRmPreviewIssuesOnly" type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
+              Hanya Halaman Bermasalah
+            </button>
+            <span id="rmPdfPageInfo" class="text-[10px] font-mono-code text-zinc-500"></span>
+          </div>
+        </div>
+        <div id="rmPdfPreviewStrip" class="flex gap-3 overflow-x-auto pb-1.5"></div>
+      </div>
+
+      <!-- Analysis Results Container -->
+      <div id="rmResultArea" class="hidden q-zoom-fade space-y-4 pt-3 border-t border-white/[0.06]">
+        <!-- Ringkasan Cepat 3 Detik Pasien + Ketepatan Waktu KLPCM -->
+        <div id="rmQuickPatientStrip" class="hidden rounded-2xl bg-[#111118] border border-[#262636] p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
+
+        <!-- Cari Kata Cepat Lintas Semua Halaman PDF -->
+        <div id="rmPageSearchWrap" class="rounded-2xl bg-[#111118] border border-[#262636] p-3 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[200px]">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="rmPageSearchInput" type="text" placeholder="Cari kata di semua halaman PDF (mis. alergi, A91, kontrol, transfusi, obat)..." class="studio-input w-full rounded-xl pl-8 pr-3 py-2 text-xs text-zinc-100 placeholder-zinc-500" />
+            </div>
+            <button id="btnRmClearPageSearch" type="button" class="hidden text-[11px] font-bold px-3 py-2 rounded-xl bg-[#1d1d29] hover:bg-[#2a2a3c] text-zinc-300 border border-white/10">Reset</button>
+            <span id="rmPageSearchMeta" class="text-[10px] font-mono-code text-zinc-400"></span>
+          </div>
+          <div id="rmPageSearchResults" class="hidden max-h-48 overflow-y-auto space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- Catatan Cepat Per Pasien (Ikut ke Batch & Ekspor PDF/CSV) -->
+        <div class="rounded-2xl bg-[#111118] border border-[#262636] p-3 flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#c7a7ff]/15 text-[#c7a7ff] border border-[#c7a7ff]/30 shrink-0">
+            <i data-lucide="sticky-note" class="w-3 h-3"></i> Catatan Cepat
+          </span>
+          <input id="rmQuickNoteInput" type="text" placeholder="Tulis catatan temuan pribadi untuk pasien ini (mis. Lab hal 12 buram, cek ulang kode I10) — otomatis ikut ekspor PDF/CSV..." class="studio-input flex-1 min-w-[220px] rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500" />
+        </div>
+
+        <!-- Overall Score + Berkas Summary Counters -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+          <div class="lg:col-span-4 rounded-2xl bg-[#111118] border border-[#262636] p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Kelengkapan Bundel RM</span>
+              <span id="rmGradeBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">LENGKAP</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="rmScorePercent" class="text-4xl font-black text-white tracking-tight">0%</span>
+              <span id="rmScoreRatio" class="text-xs font-mono-code text-zinc-400">0/0 berkas lengkap</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#222230] overflow-hidden">
+              <div id="rmScoreBar" class="q-bar-animated h-full rounded-full bg-emerald-400 transition-all duration-500" style="width:0%"></div>
+            </div>
+            <p id="rmSummaryLine" class="text-[11px] text-zinc-400 leading-snug"></p>
+          </div>
+
+          <div id="rmDocSummaryStats" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Split View Wrapper (Normal: 1 col | Split Active: PDF Left + Audit Right) -->
+        <div id="rmSplitContainer" class="grid grid-cols-1 gap-4 items-start">
+          <!-- Sticky Left PDF Pane (Visible in Split View) -->
+          <div id="rmSplitPdfPane" class="hidden lg:col-span-5 lg:sticky lg:top-4 rounded-2xl bg-[#111118] border border-[#a8dcff]/35 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="rmSplitPageLabel" class="text-[11px] font-mono-code font-bold text-[#d8ff4f]">Hal 1</span>
+              <div class="flex items-center gap-1">
+                <button id="btnRmSplitPrev" type="button" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#1a1a24] hover:bg-[#272736] text-zinc-200 border border-white/10">←</button>
+                <button id="btnRmSplitNext" type="button" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#1a1a24] hover:bg-[#272736] text-zinc-200 border border-white/10">→</button>
+                <button id="btnRmSplitRotate" type="button" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#1a1a24] hover:bg-[#272736] text-[#c7a7ff] border border-[#c7a7ff]/30" title="Putar halaman 90°">↻ 90°</button>
+                <button id="btnRmSplitClose" type="button" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-[#222230] hover:bg-rose-500/20 text-zinc-300 border border-white/10">✕</button>
+              </div>
+            </div>
+            <div class="max-h-[70vh] overflow-auto rounded-xl bg-[#0a0a0d] p-2 flex justify-center items-start">
+              <canvas id="rmSplitCanvas" class="max-w-full h-auto rounded shadow-lg block bg-white"></canvas>
+            </div>
+          </div>
+
+          <!-- Right Audit Pane -->
+          <div id="rmSplitAuditPane" class="space-y-4 min-w-0">
+        <!-- Peta Kelengkapan Berkas RM (Kotak Persentase Tersusun ke Bawah) -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#d8ff4f]"></span>
+                Persentase Kelengkapan Per Berkas RM
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Langsung terlihat persentase tiap formulir dari atas ke bawah. Klik kotak berkas untuk fokus ke rincian itemnya.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnRmSplitView" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-[#a8dcff] border border-[#a8dcff]/30">
+                Layar Pisah (PDF | Cek)
+              </button>
+              <button id="btnRmSortIssues" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
+                Bermasalah di Atas
+              </button>
+              <button id="btnRmHideComplete" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
+                Sembunyikan 100%
+              </button>
+              <button id="btnRmToggleDocsLayout" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
+                Mode: Ke Bawah
+              </button>
+              <button id="btnRmClearDocFocus" type="button" class="hidden text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] hover:bg-[#2a2a3c] text-[#d8ff4f] border border-[#d8ff4f]/35">
+                Tampilkan Semua Berkas
+              </button>
+            </div>
+          </div>
+          <div id="rmDocsGrid" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Anomali & Typo Logic Checker Alert Box -->
+        <div id="rmAnomalyBox" class="hidden q-zoom-fade rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+            <p class="text-xs font-extrabold text-rose-300">Peringatan Anomali &amp; Potensi Salah Ketik (Cek Logika)</p>
+          </div>
+          <ul id="rmAnomalyList" class="space-y-1 text-[11px] text-rose-100 list-disc pl-5"></ul>
+        </div>
+
+        <!-- Pemeriksaan TTD Tulis Tangan Visual (Tanpa TTE) -->
+        <div id="rmTtdInspectCard" class="hidden q-zoom-fade rounded-2xl bg-[#111118] border border-[#c7a7ff]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5 min-w-0 flex-1">
+            <div id="rmTtdCropWrap" class="hidden shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white p-1 shadow">
+              <img id="rmTtdCropImg" alt="Potongan area TTD tulis tangan" class="h-20 w-auto max-w-[180px] object-contain block" />
+            </div>
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Cek TTD Tulis Tangan</span>
+                <select id="rmTtdDocSelect" class="studio-input rounded-lg px-2 py-0.5 text-[11px] font-bold text-zinc-100"></select>
+                <span id="rmTtdStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERDETEKSI</span>
+              </div>
+              <p id="rmTtdDetailText" class="text-xs text-zinc-200 leading-relaxed"></p>
+              <p id="rmTtdMetricText" class="text-[10px] font-mono-code text-zinc-400"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button id="btnRmOpenTtdPicker" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2c2c3e] text-[#a8dcff] border border-[#a8dcff]/30">
+              Pilih Area TTD
+            </button>
+            <button id="btnRmConfirmTtdYes" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-500/35">
+              Konfirmasi TTD Ada
+            </button>
+            <button id="btnRmConfirmTtdNo" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/35">
+              Belum TTD
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Export Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="rmFilterGroup">
+            <button type="button" data-rm-filter="all" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]">Semua Berkas</button>
+            <button type="button" data-rm-filter="issue" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Tidak Lengkap / Tidak Ada</button>
+            <button type="button" data-rm-filter="complete" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Lengkap</button>
+            <span id="rmActiveDocBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#a8dcff]/15 text-[#a8dcff] border border-[#a8dcff]/30"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRmCopyReport" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#c7a7ff]/15 hover:bg-[#c7a7ff] text-[#c7a7ff] hover:text-[#0a0a0d] border border-[#c7a7ff]/30">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Salin Ringkasan
+            </button>
+            <button id="btnRmExportPdf" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-emerald-500/18 hover:bg-emerald-400 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-400/35">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              Simpan Laporan PDF
+            </button>
+            <button id="btnRmExportCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1f1f2c] hover:bg-[#2a2a3c] text-zinc-100 border border-white/10">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-[#d8ff4f]"></i>
+              Unduh Laporan CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Per-Berkas Audit Sections -->
+        <div id="rmChecklistContainer" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <p class="text-[10px] text-zinc-500 leading-relaxed pt-1">
+          Catatan: Hasil ini merupakan alat bantu skrining kelengkapan berkas rekam medis di perangkat lokal dan tidak menggantikan verifikasi klinis maupun audit resmi petugas PMIK/DPJP. Kamu bisa mengubah pemetaan halaman, menandai berkas opsional sebagai wajib, atau mengklik tombol status pada tiap item untuk konfirmasi manual.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- QithLab Footer -->
+  <footer class="max-w-5xl mx-auto px-4 pb-8 pt-3">
+    <div class="border-t border-white/[0.06] pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
       <div class="flex items-center gap-2">
-        <i data-lucide="shield-check" class="w-4 h-4 text-teal-400 shrink-0"></i>
-        <span><strong>Privasi Data Pasien Terjaga:</strong> Semua pembacaan PDF, OCR scan, dan cek tinta TTD berjalan 100% di RAM perangkatmu—nol pengiriman ke server.</span>
+        <span class="font-extrabold text-zinc-300">QithLab RM</span>
+        <span>·</span>
+        <span class="font-mono-code text-[#d8ff4f]">rm.qithlab.my.id</span>
+      </div>
+      <div>Bagian dari ekosistem <a href="https://qithlab.my.id" target="_blank" rel="noopener noreferrer" class="text-[#c7a7ff] hover:underline font-semibold">QithLab.my.id</a> · 100% Lokal · 0% Upload Data Pasien</div>
+    </div>
+  </footer>
+
+  <!-- Zoom & Manual TTD Area Picker Modal (Zoom-Fade) -->
+  <div id="rmPdfZoomModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="q-zoom-fade bento-card w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-w-0 flex-1">
+          <h3 id="rmPdfZoomTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Pratinjau Halaman PDF — Tarik kotak di area TTD</h3>
+          <p id="rmPdfZoomStatus" class="text-[11px] font-mono-code text-[#d8ff4f] mt-0.5">Siap pilih kotak TTD tulis tangan · Panah ← / → untuk pindah halaman</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnRmZoomRotate" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#1a1a24] hover:bg-[#272736] text-[#c7a7ff] border border-[#c7a7ff]/30 text-xs font-bold" title="Putar halaman 90°">↻ Putar</button>
+          <button id="btnRmZoomPrev" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#1a1a24] hover:bg-[#272736] text-zinc-200 border border-white/10 text-xs font-bold">← Hal</button>
+          <button id="btnRmZoomNext" type="button" class="px-2.5 py-1.5 rounded-xl bg-[#1a1a24] hover:bg-[#272736] text-zinc-200 border border-white/10 text-xs font-bold">Hal →</button>
+          <button id="btnRmCloseZoom" type="button" class="px-3 py-1.5 rounded-xl bg-[#d8ff4f] text-[#0a0a0d] text-xs font-extrabold">Tutup</button>
+        </div>
+      </div>
+      <div class="p-4 overflow-auto flex-1 flex justify-center items-start bg-[#0a0a0d]">
+        <div class="relative inline-block select-none">
+          <canvas id="rmPdfZoomCanvas" class="max-w-full h-auto rounded-lg shadow-2xl cursor-crosshair block bg-white"></canvas>
+          <div id="rmPdfDragBox" class="hidden absolute border-2 border-[#d8ff4f] bg-[#d8ff4f]/20 pointer-events-none rounded"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Main RM Checker Workspace -->
-  <main class="max-w-5xl mx-auto px-4 py-5">
-        <section id="toolPanelRekamMedis" class="bento-card p-5 sm:p-6 space-y-5">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 class="text-base font-extrabold text-white flex items-center gap-2">
-                <i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-400"></i>
-                Cek Kelengkapan Berkas Rekam Medis (Per Formulir)
-              </h2>
-              <p class="text-xs text-zinc-400 mt-1">
-                Memisahkan isi PDF RM per berkas (Triase, Asesmen Medis, Asesmen Keperawatan, CPPT, Informed Consent, Penunjang, Edukasi, Resume Medis) agar langsung terlihat berkas mana yang tidak lengkap atau belum ada, plus cek TTD tulis tangan visual &amp; OCR lokal.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                100% Lokal · Privasi Pasien
-              </span>
-              <button id="btnRmToggleCustom" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2b2b3d] text-[#a8dcff] border border-[#a8dcff]/30 transition">
-                Item Kustom (<span id="rmCustomCountBadge">0</span>)
-              </button>
-              <button id="btnRmSample" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#222230] hover:bg-[#2e2e40] text-zinc-200 border border-white/10 transition">
-                Muat Contoh
-              </button>
-              <button id="btnRmReset" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition" title="Hapus berkas & data pasien dari memori browser">
-                Bersihkan Memori
-              </button>
-            </div>
-          </div>
-
-          <!-- Collapsible Custom Facility Checklist Drawer -->
-          <div id="rmCustomRulesPanel" class="hidden rounded-2xl bg-[#10121a] border border-[#a8dcff]/25 p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-extrabold text-white">Item Wajib Kustom Faskes (Tersimpan Lokal di Browser)</p>
-                <p class="text-[11px] text-zinc-400">Tambahkan elemen wajib khas RS/Klinik/Puskesmasmu ke berkas RM tertentu (mis. Skrining Gizi di Asesmen Keperawatan, atau No. Register di Identitas).</p>
-              </div>
-              <button id="btnRmCloseCustom" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#222230] text-zinc-300 hover:text-white transition">Tutup</button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input id="rmCustomLabel" type="text" placeholder="Nama elemen, mis. Skrining Risiko Jatuh" class="studio-input sm:col-span-4 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500" />
-              <input id="rmCustomKeywords" type="text" placeholder="Kata kunci (pisahkan koma), mis. risiko jatuh, morse, humpty dumpty" class="studio-input sm:col-span-4 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500" />
-              <select id="rmCustomDocType" class="studio-input sm:col-span-3 rounded-xl px-2.5 py-2 text-xs text-zinc-100">
-                <option value="triase">Berkas: Triase IGD</option>
-                <option value="asesmen_medis">Berkas: Asesmen Awal Medis</option>
-                <option value="asesmen_keperawatan">Berkas: Asesmen Keperawatan</option>
-                <option value="cppt">Berkas: CPPT / SOAP</option>
-                <option value="resume_medis" selected>Berkas: Resume Medis</option>
-                <option value="identitas_sep">Berkas: Identitas &amp; SEP</option>
-                <option value="informed_consent">Berkas: Informed Consent</option>
-                <option value="penunjang">Berkas: Hasil Penunjang</option>
-                <option value="tindakan_op">Berkas: Laporan Tindakan/Op</option>
-                <option value="edukasi">Berkas: Edukasi Pasien</option>
-              </select>
-              <button id="btnRmAddCustom" type="button" class="sm:col-span-1 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold px-3 py-2 transition">+ Add</button>
-            </div>
-            <div id="rmCustomRulesList" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <!-- Input & Preset Row -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-5 space-y-3">
-              <div>
-                <label for="rmFormType" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Paket Berkas Layanan</label>
-                <select id="rmFormType" class="studio-input w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold text-zinc-100">
-                  <option value="ranap">Rawat Inap (Identitas, Triase, Asesmen Medis, Keperawatan, CPPT, Edukasi, Resume)</option>
-                  <option value="igd">IGD / Gawat Darurat (Identitas, Triase, Asesmen Medis, Keperawatan, Resume IGD)</option>
-                  <option value="bpjs">Klaim BPJS / INA-CBGs (SEP, Asesmen Medis, CPPT, Penunjang, Resume + ICD)</option>
-                  <option value="rajal">Rawat Jalan / Poliklinik (Identitas, Asesmen Medis / SOAP, Penunjang, Kontrol)</option>
-                </select>
-              </div>
-
-              <label for="rmFileInput" class="block rounded-2xl border border-dashed border-emerald-400/35 bg-[#101318] hover:bg-[#131920] hover:border-emerald-400/65 p-4 text-center cursor-pointer transition">
-                <input id="rmFileInput" type="file" multiple accept=".pdf,.txt,.csv,.json,application/pdf,text/plain" class="hidden" />
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 inline-flex items-center justify-center mb-2">
-                  <i data-lucide="file-search" class="w-5 h-5"></i>
-                </div>
-                <p class="text-xs font-bold text-white">Pilih 1 PDF Bundel RM atau Banyak PDF (Mode Batch)</p>
-                <p id="rmFileStatus" class="text-[11px] text-zinc-400 mt-1">Otomatis mendeteksi berkas per halaman · 0% upload ke server</p>
-              </label>
-
-              <div id="rmScanWarning" class="hidden rounded-xl bg-amber-500/10 border border-amber-400/35 p-3 text-[11px] text-amber-200 leading-relaxed space-y-2">
-                <div>
-                  <p class="font-bold text-amber-300">PDF Terdeteksi Hasil Scan (Tanpa Lapisan Teks)</p>
-                  <p class="mt-0.5">Jalankan OCR lokal untuk membaca isi tiap halaman, atau atur label jenis berkas tiap halaman &amp; tarik kotak TTD tulis tangan secara manual di pratinjau halaman.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <button id="btnRmRunOcr" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0a0a0d] transition">
-                    <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
-                    Baca Teks Scan (OCR Lokal)
-                  </button>
-                  <span id="rmOcrProgress" class="text-[10px] font-mono-code text-amber-200"></span>
-                </div>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7 flex flex-col gap-2">
-              <div class="flex items-center justify-between">
-                <label for="rmTextInput" class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Teks Dokumen / Hasil Ekstraksi Per Halaman</label>
-                <span id="rmCharMeta" class="text-[10px] font-mono-code text-zinc-500">0 karakter · 0 baris</span>
-              </div>
-              <textarea id="rmTextInput" rows="7" placeholder="Unggah PDF Rekam Medis di kiri (otomatis dipisah per halaman & jenis berkas), atau tempel teks berkas RM di sini..." class="studio-input w-full flex-1 rounded-xl p-3 text-xs font-mono-code text-zinc-200 placeholder-zinc-500 leading-relaxed resize-y"></textarea>
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label class="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
-                  <input id="rmMaskPrivacy" type="checkbox" checked class="rounded accent-emerald-400" />
-                  Sensor Nama/No.RM saat salin &amp; ekspor
-                </label>
-                <button id="btnRmAnalyze" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] text-xs font-extrabold transition">
-                  <i data-lucide="scan-search" class="w-4 h-4"></i>
-                  Cek Kelengkapan Berkas
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Batch Mode Rekapitulasi Table (appears when 2+ files uploaded) -->
-          <div id="rmBatchArea" class="hidden rounded-2xl bg-[#101017] border border-emerald-500/25 p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
-                  <i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>
-                  Rekapitulasi Cek Massal (Batch PDF)
-                </h3>
-                <p id="rmBatchMeta" class="text-[11px] text-zinc-400 mt-0.5"></p>
-              </div>
-              <button id="btnRmExportBatchCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-2 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d] transition">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Unduh Rekap Batch (CSV)
-              </button>
-            </div>
-            <div id="rmBatchStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-            <div class="overflow-x-auto rounded-xl border border-[#222230]">
-              <table class="w-full text-left text-[11px]">
-                <thead class="bg-[#161621] text-zinc-400 uppercase text-[10px]">
-                  <tr>
-                    <th class="px-3 py-2">File PDF</th>
-                    <th class="px-3 py-2">Skor</th>
-                    <th class="px-3 py-2">Berkas Kurang / Tidak Ada</th>
-                    <th class="px-3 py-2">TTD Tulis</th>
-                    <th class="px-3 py-2 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="rmBatchTbody" class="divide-y divide-[#1f1f2b] text-zinc-200"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- PDF Visual Preview Strip (with per-page Berkas selector + Zoom/TTD Crop) -->
-          <div id="rmPdfPreviewWrap" class="hidden rounded-2xl bg-[#101016] border border-[#242432] p-3.5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-zinc-300">Pemetaan Halaman PDF → Jenis Berkas (Klik gambar untuk Zoom &amp; pilih kotak TTD tulis tangan)</span>
-              <span id="rmPdfPageInfo" class="text-[10px] font-mono-code text-zinc-500"></span>
-            </div>
-            <div id="rmPdfPreviewStrip" class="flex gap-3 overflow-x-auto pb-1.5"></div>
-          </div>
-
-          <!-- Analysis Results Container -->
-          <div id="rmResultArea" class="hidden space-y-4 pt-2 border-t border-[#222230]">
-            <!-- Overall Score + Berkas Summary Counters -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-              <div class="lg:col-span-4 rounded-2xl bg-[#111118] border border-[#262636] p-4 flex flex-col justify-between gap-3">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Kelengkapan Bundel RM</span>
-                  <span id="rmGradeBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">LENGKAP</span>
-                </div>
-                <div class="flex items-baseline gap-2">
-                  <span id="rmScorePercent" class="text-4xl font-black text-white tracking-tight">0%</span>
-                  <span id="rmScoreRatio" class="text-xs font-mono-code text-zinc-400">0/0 berkas lengkap</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-[#222230] overflow-hidden">
-                  <div id="rmScoreBar" class="h-full rounded-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
-                </div>
-                <p id="rmSummaryLine" class="text-[11px] text-zinc-400 leading-snug"></p>
-              </div>
-
-              <div id="rmDocSummaryStats" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-            </div>
-
-            <!-- Peta Kelengkapan Berkas RM (Separated Cards: Triase, Asesmen Medis, Keperawatan, CPPT, Resume, dll.) -->
-            <div class="space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-200">Pembagian Status Per Berkas RM</h3>
-                  <p class="text-[11px] text-zinc-400">Klik kartu berkas mana saja untuk fokus melihat rincian kekurangan di berkas tersebut.</p>
-                </div>
-                <button id="btnRmClearDocFocus" type="button" class="hidden text-[11px] font-bold px-3 py-1 rounded-full bg-[#222230] hover:bg-[#303044] text-[#d8ff4f] border border-[#d8ff4f]/30 transition">
-                  Tampilkan Semua Berkas
-                </button>
-              </div>
-              <div id="rmDocsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
-            </div>
-
-            <!-- Anomali & Typo Logic Checker Alert Box -->
-            <div id="rmAnomalyBox" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2">
-              <div class="flex items-center gap-2">
-                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
-                <p class="text-xs font-extrabold text-rose-300">Peringatan Anomali &amp; Potensi Salah Ketik (Cek Logika)</p>
-              </div>
-              <ul id="rmAnomalyList" class="space-y-1 text-[11px] text-rose-100 list-disc pl-5"></ul>
-            </div>
-
-            <!-- Pemeriksaan TTD Tulis Tangan Visual (Tanpa TTE) -->
-            <div id="rmTtdInspectCard" class="hidden rounded-2xl bg-[#111118] border border-[#2a2a3c] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                <div id="rmTtdCropWrap" class="hidden shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white p-1 shadow">
-                  <img id="rmTtdCropImg" alt="Potongan area TTD tulis tangan" class="h-20 w-auto max-w-[180px] object-contain block" />
-                </div>
-                <div class="space-y-1.5 min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Cek TTD Tulis Tangan</span>
-                    <select id="rmTtdDocSelect" class="studio-input rounded-lg px-2 py-0.5 text-[11px] font-bold text-zinc-100"></select>
-                    <span id="rmTtdStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERDETEKSI</span>
-                  </div>
-                  <p id="rmTtdDetailText" class="text-xs text-zinc-200 leading-relaxed"></p>
-                  <p id="rmTtdMetricText" class="text-[10px] font-mono-code text-zinc-400"></p>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button id="btnRmOpenTtdPicker" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2c2c3e] text-[#a8dcff] border border-[#a8dcff]/30 transition">
-                  Pilih Area TTD
-                </button>
-                <button id="btnRmConfirmTtdYes" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-500/35 transition">
-                  Konfirmasi TTD Ada
-                </button>
-                <button id="btnRmConfirmTtdNo" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/35 transition">
-                  Belum TTD
-                </button>
-              </div>
-            </div>
-
-            <!-- Filter & Export Toolbar -->
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-1.5" id="rmFilterGroup">
-                <button type="button" data-rm-filter="all" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d] transition">Semua Berkas</button>
-                <button type="button" data-rm-filter="issue" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f] transition">Tidak Lengkap / Tidak Ada</button>
-                <button type="button" data-rm-filter="complete" class="rm-filter-btn text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f] transition">Lengkap</button>
-                <span id="rmActiveDocBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30"></span>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button id="btnRmCopyReport" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#c7a7ff]/15 hover:bg-[#c7a7ff] text-[#c7a7ff] hover:text-[#0a0a0d] border border-[#c7a7ff]/30 transition">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  Salin Ringkasan
-                </button>
-                <button id="btnRmExportPdf" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-400 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-400/35 transition">
-                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                  Simpan Laporan PDF
-                </button>
-                <button id="btnRmExportCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#222230] hover:bg-[#2d2d40] text-zinc-100 border border-white/10 transition">
-                  <i data-lucide="download" class="w-3.5 h-3.5 text-[#d8ff4f]"></i>
-                  Unduh Laporan CSV
-                </button>
-              </div>
-            </div>
-
-            <!-- Detailed Per-Berkas Audit Sections -->
-            <div id="rmChecklistContainer" class="space-y-3"></div>
-
-            <p class="text-[10px] text-zinc-500 leading-relaxed">
-              Catatan: Hasil ini merupakan alat bantu skrining kelengkapan berkas rekam medis di perangkat lokal dan tidak menggantikan verifikasi klinis maupun audit resmi petugas PMIK/DPJP. Kamu bisa mengubah pemetaan halaman, menandai berkas opsional sebagai wajib, atau mengklik tombol status pada tiap item untuk konfirmasi manual.
-            </p>
-          </div>
-        </section>
-  </main>
-
-  <footer class="max-w-5xl mx-auto px-4 pb-8 pt-2 text-center text-[11px] text-slate-500">
-    QithLab RM (<span class="font-mono-code text-teal-400">rm.qithlab.my.id</span>) · Alat bantu skrining lokal petugas PMIK/faskes · 0% Upload Data Pasien
-  </footer>
+  <!-- Copy Fallback Text Modal -->
+  <div id="rmTextModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="q-zoom-fade bento-card w-full max-w-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="rmTextModalTitle" class="text-sm font-extrabold text-white">Ringkasan</h3>
+        <button id="btnRmCloseTextModal" type="button" class="px-3 py-1 rounded-xl bg-[#1d1d29] hover:bg-[#2a2a3b] text-zinc-200 border border-white/10 text-xs font-bold">Tutup</button>
+      </div>
+      <textarea id="rmTextModalBody" rows="12" readonly class="studio-input w-full rounded-xl p-3 text-xs font-mono-code leading-relaxed"></textarea>
+      <div class="flex justify-end">
+        <button id="btnRmSelectAllTextModal" type="button" class="px-4 py-2 rounded-xl bg-[#d8ff4f] text-[#0a0a0d] text-xs font-extrabold">Pilih Semua Teks</button>
+      </div>
+    </div>
+  </div>
 
   <div id="rmToastHost"></div>
 
@@ -393,23 +1176,186 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
     }
 
-    // Minimal toast helper for standalone RM app
+    // QithLab Neo-Bento Toast Helper
     function showToast(msg, type) {
       const host = document.getElementById('rmToastHost');
       if (!host) return;
       const el = document.createElement('div');
-      const cls = type === 'error'
-        ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+      const accent = type === 'error'
+        ? 'border-l-rose-400 border-rose-500/40 bg-[#181217]/95 text-rose-100'
         : type === 'success'
-          ? 'bg-teal-950/95 border-teal-400/60 text-teal-100'
-          : 'bg-slate-900/95 border-slate-600 text-slate-100';
-      el.className = 'px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl max-w-sm ' + cls;
+          ? 'border-l-[#d8ff4f] border-[#d8ff4f]/35 bg-[#141714]/95 text-zinc-100'
+          : 'border-l-[#a8dcff] border-[#a8dcff]/35 bg-[#14161e]/95 text-zinc-100';
+      el.className = 'q-zoom-fade px-4 py-2.5 rounded-xl border border-l-4 text-xs font-semibold shadow-2xl max-w-sm backdrop-blur-md ' + accent;
       el.textContent = String(msg || '');
       host.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(4px)';
+        el.style.transition = 'opacity 0.25s, transform 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
     }
 
-    // Theme toggle
+    // Safe Clipboard Copy with execCommand Fallback
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return !!ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Fallback Text Modal
+    function openTextModal(title, text) {
+      const modal = document.getElementById('rmTextModal');
+      const titleEl = document.getElementById('rmTextModalTitle');
+      const bodyEl = document.getElementById('rmTextModalBody');
+      if (!modal || !bodyEl) return;
+      if (titleEl) titleEl.textContent = title || 'Ringkasan';
+      bodyEl.value = text || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    (function initTextModalControls() {
+      const modal = document.getElementById('rmTextModal');
+      const btnClose = document.getElementById('btnRmCloseTextModal');
+      const btnSelect = document.getElementById('btnRmSelectAllTextModal');
+      const bodyEl = document.getElementById('rmTextModalBody');
+      const close = () => {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      if (btnClose) btnClose.addEventListener('click', close);
+      if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      if (btnSelect && bodyEl) {
+        btnSelect.addEventListener('click', () => {
+          bodyEl.focus();
+          bodyEl.select();
+          try { document.execCommand('copy'); showToast('Teks berhasil disalin.', 'success'); } catch (_) {}
+        });
+      }
+    })();
+
+    // QithLab Signature Neon Touch Ripple (Zero SFX)
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('button, .q-btn');
+      if (!target || target.disabled) return;
+      const rect = target.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 0.75;
+      const dot = document.createElement('span');
+      dot.className = 'q-ripple-dot';
+      dot.style.width = size + 'px';
+      dot.style.height = size + 'px';
+      dot.style.left = (e.clientX - rect.left) + 'px';
+      dot.style.top = (e.clientY - rect.top) + 'px';
+      target.appendChild(dot);
+      setTimeout(() => dot.remove(), 500);
+    });
+
+    // Built-in 100% Offline QithLab Neon Confetti Burst (when bundle reaches 100% complete)
+    let __qConfettiRaf = null;
+    function fireQithLabConfetti() {
+      const canvas = document.getElementById('qConfettiCanvas');
+      if (!canvas) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (__qConfettiRaf) cancelAnimationFrame(__qConfettiRaf);
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#d8ff4f', '#c7a7ff', '#a8dcff', '#ffa575', '#34d399'];
+      const parts = Array.from({ length: 70 }, () => ({
+        x: canvas.width * (0.25 + Math.random() * 0.5),
+        y: canvas.height * 0.25,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -5 - Math.random() * 7,
+        size: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.22,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1
+      }));
+      const step = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        for (const p of parts) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.24;
+          p.vx *= 0.99;
+          p.rot += p.vrot;
+          p.life -= 0.013;
+          if (p.life <= 0) continue;
+          alive++;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        }
+        if (alive > 0) {
+          __qConfettiRaf = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          __qConfettiRaf = null;
+        }
+      };
+      __qConfettiRaf = requestAnimationFrame(step);
+    }
+
+    // Drag-and-Drop PDF Upload Support on Dropzone
+    (function initDropzone() {
+      const dz = document.getElementById('rmDropzone');
+      const input = document.getElementById('rmFileInput');
+      if (!dz || !input) return;
+      ['dragenter', 'dragover'].forEach((ev) => {
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.add('rm-dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        dz.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.remove('rm-dropzone-active');
+        });
+      });
+      dz.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+        try {
+          const dt = new DataTransfer();
+          Array.from(files).forEach((f) => dt.items.add(f));
+          input.files = dt.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch (_) {
+          showToast('Klik kotak unggah untuk memilih file PDF.', 'info');
+        }
+      });
+    })();
+
+    // Theme toggle (Dark / Light Neo-Bento)
     (function initTheme() {
       const btn = document.getElementById('btnThemeToggle');
       const lbl = document.getElementById('themeToggleLabel');
@@ -417,6 +1363,13 @@
         const isLight = mode === 'light';
         document.documentElement.classList.toggle('light-theme', isLight);
         if (lbl) lbl.textContent = isLight ? 'Tema Gelap' : 'Tema Terang';
+        const iconEl = document.getElementById('themeToggleIcon');
+        if (iconEl) {
+          iconEl.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        }
       };
       try { apply(localStorage.getItem('qithlab_rm_theme') || 'dark'); } catch (_) {}
       if (btn) btn.addEventListener('click', () => {
@@ -466,7 +1419,22 @@
         const charMetaEl = document.getElementById('rmCharMeta');
         const maskPrivacyEl = document.getElementById('rmMaskPrivacy');
         const btnSample = document.getElementById('btnRmSample');
+        const inputPanelWrapEl = document.getElementById('rmInputPanelWrap');
+        const btnToggleInputPanel = document.getElementById('btnRmToggleInputPanel');
         const btnReset = document.getElementById('btnRmReset');
+        let rmInputCollapsed = false;
+
+        function setInputPanelCollapsed(collapsed) {
+          rmInputCollapsed = !!collapsed;
+          if (inputPanelWrapEl) inputPanelWrapEl.classList.toggle('hidden', rmInputCollapsed);
+          if (btnToggleInputPanel) {
+            btnToggleInputPanel.classList.remove('hidden');
+            btnToggleInputPanel.textContent = rmInputCollapsed ? '▼ Buka Input' : '▲ Lipat Input';
+          }
+        }
+        if (btnToggleInputPanel) {
+          btnToggleInputPanel.addEventListener('click', () => setInputPanelCollapsed(!rmInputCollapsed));
+        }
         const btnAnalyze = document.getElementById('btnRmAnalyze');
         const pdfPreviewWrap = document.getElementById('rmPdfPreviewWrap');
         const pdfPreviewStrip = document.getElementById('rmPdfPreviewStrip');
@@ -477,9 +1445,37 @@
         const scoreRatioEl = document.getElementById('rmScoreRatio');
         const scoreBarEl = document.getElementById('rmScoreBar');
         const summaryLineEl = document.getElementById('rmSummaryLine');
+        const quickPatientStripEl = document.getElementById('rmQuickPatientStrip');
+        const pageSearchInputEl = document.getElementById('rmPageSearchInput');
+        const btnClearPageSearch = document.getElementById('btnRmClearPageSearch');
+        const pageSearchMetaEl = document.getElementById('rmPageSearchMeta');
+        const pageSearchResultsEl = document.getElementById('rmPageSearchResults');
         const docSummaryStatsEl = document.getElementById('rmDocSummaryStats');
         const docsGridEl = document.getElementById('rmDocsGrid');
+        const btnPreviewIssuesOnly = document.getElementById('btnRmPreviewIssuesOnly');
+        const quickNoteInputEl = document.getElementById('rmQuickNoteInput');
+        const btnSplitView = document.getElementById('btnRmSplitView');
+        const splitContainerEl = document.getElementById('rmSplitContainer');
+        const splitPdfPaneEl = document.getElementById('rmSplitPdfPane');
+        const splitAuditPaneEl = document.getElementById('rmSplitAuditPane');
+        const splitPageLabelEl = document.getElementById('rmSplitPageLabel');
+        const splitCanvasEl = document.getElementById('rmSplitCanvas');
+        const btnSplitPrev = document.getElementById('btnRmSplitPrev');
+        const btnSplitNext = document.getElementById('btnRmSplitNext');
+        const btnSplitRotate = document.getElementById('btnRmSplitRotate');
+        const btnSplitClose = document.getElementById('btnRmSplitClose');
+        const btnSortIssues = document.getElementById('btnRmSortIssues');
+        const btnHideComplete = document.getElementById('btnRmHideComplete');
+        const btnToggleDocsLayout = document.getElementById('btnRmToggleDocsLayout');
         const btnClearDocFocus = document.getElementById('btnRmClearDocFocus');
+        let rmDocsLayoutMode = 'stack'; // 'stack' (ke bawah) | 'grid'
+        let rmSortIssuesFirst = false;
+        let rmHideCompleteDocs = false;
+        let rmPreviewIssuesOnly = false;
+        let rmSplitViewActive = false;
+        let rmSplitPageNum = 1;
+        let rmPageRotations = {}; // { [pageNum]: 0|90|180|270 }
+        let rmCurrentNote = '';
         const activeDocBadge = document.getElementById('rmActiveDocBadge');
         const checklistEl = document.getElementById('rmChecklistContainer');
         const btnCopyReport = document.getElementById('btnRmCopyReport');
@@ -507,6 +1503,9 @@
         const batchMeta = document.getElementById('rmBatchMeta');
         const batchStats = document.getElementById('rmBatchStats');
         const batchTbody = document.getElementById('rmBatchTbody');
+        const btnBatchPrev = document.getElementById('btnRmBatchPrev');
+        const btnBatchNext = document.getElementById('btnRmBatchNext');
+        const btnBatchMarkNext = document.getElementById('btnRmBatchMarkNext');
         const btnExportBatchCsv = document.getElementById('btnRmExportBatchCsv');
 
         // Custom Facility Rules
@@ -526,6 +1525,9 @@
         const zoomCanvas = document.getElementById('rmPdfZoomCanvas');
         const zoomDragBox = document.getElementById('rmPdfDragBox');
         const zoomStatus = document.getElementById('rmPdfZoomStatus');
+        const btnZoomRotate = document.getElementById('btnRmZoomRotate');
+        const btnZoomPrev = document.getElementById('btnRmZoomPrev');
+        const btnZoomNext = document.getElementById('btnRmZoomNext');
         const btnCloseZoom = document.getElementById('btnRmCloseZoom');
 
         if (!textInputEl || !btnAnalyze) return;
@@ -1289,6 +2291,123 @@
           return anomalies;
         }
 
+        function detectMixedPatientRm(pages) {
+          const rmMap = {};
+          (pages || []).forEach((pg) => {
+            const m = (pg.text || '').match(/\b(?:no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)[\s:=\-#]*([0-9][0-9\-.\s]{3,14}[0-9])/i);
+            if (!m) return;
+            const norm = m[1].replace(/[^0-9]/g, '');
+            if (norm.length < 4) return;
+            if (!rmMap[norm]) rmMap[norm] = { display: m[1].trim(), pages: [] };
+            rmMap[norm].pages.push(pg.pageNum);
+          });
+          const keys = Object.keys(rmMap);
+          if (keys.length >= 2) {
+            const detail = keys.slice(0, 3).map((k) => `${rmMap[k].display} (Hal ${rmMap[k].pages.join(',')})`).join(' vs ');
+            return `Terdeteksi ${keys.length} Nomor RM berbeda dalam 1 bundel PDF: ${detail} — cek kemungkinan ada halaman berkas pasien lain yang nyelip.`;
+          }
+          return null;
+        }
+
+        function detectDuplicateAndBlankPages(pages) {
+          const warnings = [];
+          const totalChars = (pages || []).reduce((acc, p) => acc + (p.text || '').replace(/\s+/g, '').length, 0);
+          const isLikelyScan = (pages || []).length > 0 && totalChars < 30 * pages.length;
+
+          // Blank pages (only when PDF actually has text layer)
+          if (!isLikelyScan && (pages || []).length > 1) {
+            const blanks = pages.filter((p) => (p.text || '').replace(/\s+/g, '').length <= 5).map((p) => p.pageNum);
+            if (blanks.length) {
+              warnings.push(`Halaman kosong terdeteksi (Hal ${blanks.join(', ')}) — kemungkinan balik kertas ikut ter-scan.`);
+            }
+          }
+
+          // Duplicate pages (normalized text fingerprint)
+          const seen = new Map();
+          const dupPairs = [];
+          (pages || []).forEach((p) => {
+            const norm = (p.text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (norm.length < 50) return;
+            const key = norm.slice(0, 180) + '|' + norm.slice(-80) + '|' + Math.round(norm.length / 20);
+            if (seen.has(key)) {
+              dupPairs.push(`Hal ${seen.get(key)} & ${p.pageNum}`);
+            } else {
+              seen.set(key, p.pageNum);
+            }
+          });
+          if (dupPairs.length) {
+            warnings.push(`Halaman duplikat / scan ganda terdeteksi (${dupPairs.slice(0, 4).join(', ')}).`);
+          }
+          return warnings;
+        }
+
+        function extractQuickPatientInfo(pages) {
+          const full = (pages || []).map((p) => p.text).join('\n');
+          const lines = full.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const pickVal = (re) => {
+            for (const ln of lines) {
+              const m = ln.match(re);
+              if (!m) continue;
+              const v = ln.slice(m.index + m[0].length).replace(/^[\s:=\-–—]+/, '').trim();
+              if (isMeaningfulValue(v)) return cleanVal(v).slice(0, 48);
+            }
+            return '';
+          };
+          const noRm = pickVal(/\b(?:no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)\b/i);
+          const nama = pickVal(/\b(?:nama\s*pasien|nama\s*lengkap)\b/i) || pickVal(/\bnama\b/i);
+          const tglIn = pickVal(/\b(?:tanggal\s*masuk|tgl\.?\s*masuk|mrs)\b/i);
+          const tglOut = pickVal(/\b(?:tanggal\s*keluar|tgl\.?\s*keluar|tanggal\s*pulang|tgl\.?\s*pulang|krs)\b/i);
+          const diag = pickVal(/\b(?:diagnosis\s*utama|diagnosa\s*utama|diagnosis\s*akhir|diagnosis\s*kerja|diagnosis|diagnosa)\b/i);
+          const dpjp = pickVal(/\b(?:dpjp|dokter\s*penanggung\s*jawab|dokter\s*pemeriksa)\b/i);
+          return { noRm, nama, tglIn, tglOut, diag, dpjp, totalPages: (pages || []).length };
+        }
+
+        function parseDateTimeIndo(str) {
+          if (!str) return null;
+          const d = parseIndoDate(str);
+          const tm = str.match(/\b(\d{1,2})[:.](\d{2})(?:\s*(?:wib|wita|wit))?\b/i);
+          if (!d || !tm) return null;
+          const hh = Number(tm[1]), mm = Number(tm[2]);
+          if (hh > 23 || mm > 59) return null;
+          return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0);
+        }
+
+        function computeKlcmTimeliness(pages, pkgKey) {
+          const allText = (pages || []).map((p) => p.text).join('\n');
+          const lines = allText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let dtMasuk = null;
+          for (const ln of lines) {
+            if (/\b(?:jam\s*datang|waktu\s*datang|tgl\.?\s*masuk|tanggal\s*masuk|mrs)\b/i.test(ln)) {
+              dtMasuk = parseDateTimeIndo(ln);
+              if (dtMasuk) break;
+            }
+          }
+          const asesmenPages = (pages || []).filter((p) => p.docType === 'asesmen_medis' || p.docType === 'asesmen_keperawatan');
+          let dtAsesmen = null;
+          for (const pg of asesmenPages) {
+            const pLines = (pg.text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            for (const ln of pLines) {
+              if (/\b(?:tanggal\s*asesmen|tgl\.?\s*asesmen|jam\s*asesmen|waktu\s*asesmen|tanggal\s*pengkajian|jam\s*pengkajian|tanggal|tgl|pukul|jam)\b/i.test(ln)) {
+                dtAsesmen = parseDateTimeIndo(ln);
+                if (dtAsesmen) break;
+              }
+            }
+            if (dtAsesmen) break;
+          }
+          if (!dtMasuk || !dtAsesmen) return null;
+          const diffHours = (dtAsesmen.getTime() - dtMasuk.getTime()) / 3600000;
+          if (diffHours < -0.5 || diffHours > 720) return null;
+          const safeHours = Math.max(0, diffHours);
+          const limitHours = pkgKey === 'igd' ? 2 : 24;
+          const onTime = safeHours <= limitHours;
+          return {
+            hours: safeHours,
+            limitHours,
+            onTime,
+            label: `KLPCM: ${safeHours.toFixed(1)} jam (${onTime ? '≤' : '>'} ${limitHours} jam · ${onTime ? 'Tepat Waktu' : 'Lewat Batas'})`
+          };
+        }
+
         function evaluatePagesByBerkas(pages, pkgKey, sigMap, optionalOverrides) {
           const pkg = RM_PACKAGES[pkgKey] || RM_PACKAGES.ranap;
           const orderedIds = [...pkg.required, ...pkg.optional];
@@ -1359,6 +2478,14 @@
 
           const fullRaw = pages.map((p) => p.text).join('\n\n');
           const anomalies = detectAnomalies(fullRaw);
+          const mixedRmWarn = detectMixedPatientRm(pages);
+          if (mixedRmWarn) anomalies.unshift(mixedRmWarn);
+          const dupBlankWarns = detectDuplicateAndBlankPages(pages);
+          dupBlankWarns.forEach((w) => anomalies.push(w));
+          const klpcm = computeKlcmTimeliness(pages, pkgKey);
+          if (klpcm && !klpcm.onTime) {
+            anomalies.push(`Ketepatan Waktu KLPCM: selisih Jam Masuk ke Asesmen Awal terhitung ${klpcm.hours.toFixed(1)} jam (melewati standar ${klpcm.limitHours} jam).`);
+          }
           return { evaluations, anomalies };
         }
 
@@ -1471,6 +2598,7 @@
           rmLastAnomalies = ev.anomalies;
 
           if (resultArea) resultArea.classList.remove('hidden');
+          if (!reusePages) setInputPanelCollapsed(true);
           renderTtdInspectCard();
           renderRmResults();
           if (!silent) showToast('Pengecekan kelengkapan per berkas RM selesai.', 'success');
@@ -1508,40 +2636,46 @@
           if (missingDocs === 0 && incompleteDocs === 0) {
             gradeBadge.textContent = 'SEMUA BERKAS LENGKAP';
             gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-            scoreBarEl.className = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
+            scoreBarEl.className = 'q-bar-animated h-full rounded-full bg-emerald-400 transition-all duration-500';
+            if (typeof fireQithLabConfetti === 'function' && !window.__qConfettiFiredForCurrent) {
+              window.__qConfettiFiredForCurrent = true;
+              fireQithLabConfetti();
+            }
           } else if (missingDocs === 0 && pct >= 75) {
+            window.__qConfettiFiredForCurrent = false;
             gradeBadge.textContent = 'PERLU DILENGKAPI';
             gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-            scoreBarEl.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
+            scoreBarEl.className = 'q-bar-animated h-full rounded-full bg-amber-400 transition-all duration-500';
           } else {
+            window.__qConfettiFiredForCurrent = false;
             gradeBadge.textContent = 'BERKAS TIDAK LENGKAP';
             gradeBadge.className = 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
-            scoreBarEl.className = 'h-full rounded-full bg-rose-400 transition-all duration-300';
+            scoreBarEl.className = 'q-bar-animated h-full rounded-full bg-rose-400 transition-all duration-500';
           }
 
           summaryLineEl.textContent = `${completeDocs} berkas lengkap · ${incompleteDocs} berkas kurang isian/TTD · ${missingDocs} berkas wajib tidak ada.`;
 
           if (docSummaryStatsEl) {
             docSummaryStatsEl.innerHTML = `
-              <div class="rounded-2xl bg-[#111118] border border-emerald-500/25 p-3.5 flex flex-col justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Berkas Lengkap</span>
-                <p class="text-2xl font-black text-emerald-400 mt-1">${completeDocs}<span class="text-xs text-zinc-500 font-semibold">/${totalDocs}</span></p>
-                <span class="text-[10px] text-zinc-500">Isian &amp; TTD lengkap</span>
+              <div class="q-stagger-card rounded-2xl bg-[#d8ff4f] text-[#0a0a0d] p-3.5 flex flex-col justify-between shadow-lg">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0a0a0d]/75">Berkas Lengkap</span>
+                <p class="text-2xl sm:text-3xl font-black text-[#0a0a0d] mt-1">${completeDocs}<span class="text-xs text-[#0a0a0d]/65 font-bold">/${totalDocs}</span></p>
+                <span class="text-[10px] font-semibold text-[#0a0a0d]/75">Isian &amp; TTD lengkap</span>
               </div>
-              <div class="rounded-2xl bg-[#111118] border border-amber-500/25 p-3.5 flex flex-col justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tidak Lengkap</span>
-                <p class="text-2xl font-black text-amber-300 mt-1">${incompleteDocs}</p>
-                <span class="text-[10px] text-zinc-500">Ada elemen/TTD kurang</span>
+              <div class="q-stagger-card rounded-2xl bg-[#ffa575] text-[#0a0a0d] p-3.5 flex flex-col justify-between shadow-lg" style="animation-delay:60ms">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0a0a0d]/75">Tidak Lengkap</span>
+                <p class="text-2xl sm:text-3xl font-black text-[#0a0a0d] mt-1">${incompleteDocs}</p>
+                <span class="text-[10px] font-semibold text-[#0a0a0d]/75">Ada elemen/TTD kurang</span>
               </div>
-              <div class="rounded-2xl bg-[#111118] border border-rose-500/25 p-3.5 flex flex-col justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Berkas Tidak Ada</span>
-                <p class="text-2xl font-black text-rose-400 mt-1">${missingDocs}</p>
-                <span class="text-[10px] text-zinc-500">Wajib tapi belum di PDF</span>
+              <div class="q-stagger-card rounded-2xl bg-[#c7a7ff] text-[#0a0a0d] p-3.5 flex flex-col justify-between shadow-lg" style="animation-delay:120ms">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0a0a0d]/75">Berkas Tidak Ada</span>
+                <p class="text-2xl sm:text-3xl font-black text-[#0a0a0d] mt-1">${missingDocs}</p>
+                <span class="text-[10px] font-semibold text-[#0a0a0d]/75">Wajib tapi belum di PDF</span>
               </div>
-              <div class="rounded-2xl bg-[#111118] border border-[#c7a7ff]/25 p-3.5 flex flex-col justify-between">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">TTD Tulis Tangan</span>
-                <p class="text-2xl font-black text-[#c7a7ff] mt-1">${ttdCompleteDocs}<span class="text-xs text-zinc-500 font-semibold">/${ttdRequiredDocs.length}</span></p>
-                <span class="text-[10px] text-zinc-500">Berkas bertanda tangan</span>
+              <div class="q-stagger-card rounded-2xl bg-[#a8dcff] text-[#0a0a0d] p-3.5 flex flex-col justify-between shadow-lg" style="animation-delay:180ms">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#0a0a0d]/75">TTD Tulis Tangan</span>
+                <p class="text-2xl sm:text-3xl font-black text-[#0a0a0d] mt-1">${ttdCompleteDocs}<span class="text-xs text-[#0a0a0d]/65 font-bold">/${ttdRequiredDocs.length}</span></p>
+                <span class="text-[10px] font-semibold text-[#0a0a0d]/75">Berkas bertanda tangan</span>
               </div>
             `;
           }
@@ -1559,18 +2693,68 @@
             renderBatchTable();
           }
 
-          // Render separated Berkas RM cards
+          // Render Ringkasan Cepat 3 Detik Pasien
+          if (quickPatientStripEl) {
+            const pInfo = extractQuickPatientInfo(rmCurrentPages);
+            const hasAny = pInfo.noRm || pInfo.nama || pInfo.diag || pInfo.dpjp;
+            if (hasAny) {
+              quickPatientStripEl.classList.remove('hidden');
+              const maskOn = maskPrivacyEl && maskPrivacyEl.checked;
+              const chips = [
+                pInfo.noRm ? `<span class="text-[11px]"><span class="text-zinc-500">No. RM:</span> <strong class="font-mono-code text-[#d8ff4f]">${escapeHtmlSafe(pInfo.noRm)}</strong></span>` : '',
+                pInfo.nama ? `<span class="text-[11px]"><span class="text-zinc-500">Pasien:</span> <strong class="text-white">${escapeHtmlSafe(pInfo.nama)}</strong></span>` : '',
+                (pInfo.tglIn || pInfo.tglOut) ? `<span class="text-[11px]"><span class="text-zinc-500">Rawat:</span> <strong class="text-zinc-200">${escapeHtmlSafe(pInfo.tglIn || '?')} → ${escapeHtmlSafe(pInfo.tglOut || '?')}</strong></span>` : '',
+                pInfo.diag ? `<span class="text-[11px]"><span class="text-zinc-500">Diagnosis:</span> <strong class="text-[#a8dcff]">${escapeHtmlSafe(pInfo.diag)}</strong></span>` : '',
+                pInfo.dpjp ? `<span class="text-[11px]"><span class="text-zinc-500">DPJP:</span> <strong class="text-[#c7a7ff]">${escapeHtmlSafe(pInfo.dpjp)}</strong></span>` : ''
+              ].filter(Boolean);
+              const klpcmInfo = computeKlcmTimeliness(rmCurrentPages, formTypeEl ? formTypeEl.value : 'ranap');
+              const klpcmBadgeHtml = klpcmInfo
+                ? `<span class="text-[10px] font-mono-code font-bold px-2.5 py-1 rounded-lg border shrink-0 ${klpcmInfo.onTime ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}">${escapeHtmlSafe(klpcmInfo.label)}</span>`
+                : '';
+              quickPatientStripEl.innerHTML = `
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0 flex-1">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#d8ff4f]/15 text-[#d8ff4f] border border-[#d8ff4f]/30 shrink-0">Ringkasan Cepat</span>
+                  ${chips.join('')}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  ${klpcmBadgeHtml}
+                  <span class="text-[10px] font-mono-code px-2.5 py-1 rounded-lg bg-[#18181f] border border-white/10 text-zinc-300">${pInfo.totalPages} halaman terdeteksi${maskOn ? ' · Sensor Ekspor Aktif' : ''}</span>
+                </div>
+              `;
+            } else {
+              quickPatientStripEl.classList.add('hidden');
+            }
+          }
+
+          // Render Kotak Persentase Kelengkapan Per Berkas (Tersusun ke Bawah secara default)
           if (docsGridEl) {
-            docsGridEl.innerHTML = rmDocEvaluations.map((doc) => {
+            const isStack = rmDocsLayoutMode === 'stack';
+            docsGridEl.className = isStack
+              ? 'flex flex-col gap-2.5'
+              : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5';
+
+            let displayDocs = [...rmDocEvaluations];
+            if (rmHideCompleteDocs) {
+              displayDocs = displayDocs.filter((d) => d.docStatus !== 'complete' && d.docStatus !== 'optional_absent');
+            }
+            if (rmSortIssuesFirst) {
+              const rank = { missing_doc: 0, incomplete: 1, complete: 2, optional_absent: 3 };
+              displayDocs.sort((a, b) => (rank[a.docStatus] ?? 9) - (rank[b.docStatus] ?? 9));
+            }
+            docsGridEl.innerHTML = displayDocs.length === 0
+              ? '<div class="rounded-2xl bg-[#111118] border border-emerald-500/30 p-4 text-center text-xs text-emerald-300 font-semibold">Semua berkas wajib sudah 100% lengkap! Nonaktifkan "Sembunyikan 100%" untuk melihat daftar lengkapnya.</div>'
+              : displayDocs.map((doc, docIdx) => {
               const isFocused = rmFocusedDocId === doc.docId;
               const statusMap = {
-                complete: { label: 'LENGKAP', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35', cardBorder: 'border-emerald-500/30', barColor: '#34d399' },
-                incomplete: { label: `KURANG ${doc.issueItems} ITEM`, badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/35', cardBorder: 'border-amber-500/40', barColor: '#fbbf24' },
-                missing_doc: { label: 'BERKAS TIDAK ADA', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40', cardBorder: 'border-rose-500/45', barColor: '#f43f5e' },
-                optional_absent: { label: 'OPSIONAL', badgeCls: 'bg-zinc-700/40 text-zinc-400 border-zinc-600/40', cardBorder: 'border-[#242434] opacity-75', barColor: '#52525b' }
+                complete: { label: 'LENGKAP', pctCls: 'text-[#d8ff4f]', badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35', cardBorder: 'border-emerald-500/30', barColor: '#d8ff4f', barCls: 'rm-bar-complete' },
+                incomplete: { label: `KURANG ${doc.issueItems} ITEM`, pctCls: 'text-[#ffa575]', badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/35', cardBorder: 'border-amber-500/40', barColor: '#ffa575', barCls: 'rm-bar-incomplete' },
+                missing_doc: { label: 'BERKAS TIDAK ADA', pctCls: 'text-rose-400', badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40', cardBorder: 'border-rose-500/45', barColor: '#fb7185', barCls: 'rm-bar-missing' },
+                optional_absent: { label: 'OPSIONAL', pctCls: 'text-zinc-500', badgeCls: 'bg-zinc-700/40 text-zinc-400 border-zinc-600/40', cardBorder: 'border-[#242434] opacity-80', barColor: '#52525b', barCls: 'rm-bar-optional' }
               };
               const st = statusMap[doc.docStatus] || statusMap.optional_absent;
               const docPct = doc.found && doc.totalItems ? Math.round((doc.completeItems / doc.totalItems) * 100) : 0;
+              const missingItems = doc.found ? doc.items.filter((i) => i.status !== 'complete') : [];
+              const firstPage = doc.pageNums && doc.pageNums.length ? doc.pageNums[0] : null;
               const ttdLabel = !doc.needsTtd
                 ? 'Tanpa TTD wajib'
                 : !doc.found
@@ -1582,8 +2766,59 @@
                       : 'TTD Tulis: Belum Ada';
               const ttdCls = doc.ttdStatus === 'complete' ? 'text-emerald-300' : (doc.ttdStatus === 'review' ? 'text-amber-300' : (doc.needsTtd && doc.found ? 'text-rose-300' : 'text-zinc-500'));
 
+              const missingSummaryHtml = !doc.found
+                ? (doc.isRequired
+                    ? '<span class="text-[11px] text-rose-300/90">Formulir wajib ini belum ditemukan di dalam PDF.</span>'
+                    : '<span class="text-[11px] text-zinc-500">Formulir opsional (tidak ada di bundel ini).</span>')
+                : missingItems.length === 0
+                  ? '<span class="text-[11px] text-emerald-300/90">Semua elemen wajib pada berkas ini sudah terisi lengkap.</span>'
+                  : `<div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">Belum lengkap:</span>
+                      ${missingItems.slice(0, 4).map((m) => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/12 text-rose-200 border border-rose-500/25">${escapeHtmlSafe(m.label)}</span>`).join('')}
+                      ${missingItems.length > 4 ? `<span class="text-[10px] font-mono-code text-zinc-400">+${missingItems.length - 4} lainnya</span>` : ''}
+                    </div>`;
+
+              if (isStack) {
+                return `
+                  <div data-doc-card="${doc.docId}" style="animation-delay:${Math.min(docIdx * 45, 360)}ms" class="q-stagger-card cursor-pointer rounded-2xl bg-[#111118] border ${isFocused ? 'border-[#d8ff4f] ring-1 ring-[#d8ff4f]/50 bg-[#151520]' : st.cardBorder} hover:border-white/30 px-4 py-3.5 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="min-w-0 flex-1 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${doc.color}"></span>
+                          <h4 class="text-xs sm:text-sm font-extrabold text-white">${escapeHtmlSafe(doc.name)}</h4>
+                          <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300">${formatPageRange(doc.pageNums)}</span>
+                          <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${st.badgeCls}">${st.label}</span>
+                          <span class="text-[10px] font-semibold ${ttdCls}">${ttdLabel}</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-[#222230] overflow-hidden">
+                          <div class="q-bar-animated h-full rounded-full transition-all duration-500 ${st.barCls}" style="width:${docPct}%;background:${st.barColor}"></div>
+                        </div>
+                        <div class="pt-0.5">${missingSummaryHtml}</div>
+                      </div>
+
+                      <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 sm:pl-4 sm:border-l sm:border-white/[0.06]">
+                        <div class="text-left sm:text-right">
+                          <div class="text-2xl sm:text-3xl font-black font-mono-code leading-none tracking-tight ${st.pctCls}">${doc.docStatus === 'optional_absent' ? '—' : `${docPct}%`}</div>
+                          <div class="text-[10px] font-mono-code text-zinc-400 mt-1">${doc.found ? `${doc.completeItems}/${doc.totalItems} item` : (doc.isRequired ? '0 item' : 'Opsional')}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          ${firstPage && rmActivePdfDoc
+                            ? `<button type="button" data-jump-page="${doc.docId}:${firstPage}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1d1d2b] hover:bg-[#d8ff4f] text-[#a8dcff] hover:text-[#0a0a0d] border border-[#a8dcff]/30 transition">Buka Hal ${firstPage}</button>`
+                            : ''
+                          }
+                          ${doc.docStatus === 'optional_absent'
+                            ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>`
+                            : ''
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }
+
               return `
-                <div data-doc-card="${doc.docId}" class="cursor-pointer rounded-2xl bg-[#111118] border ${isFocused ? 'border-[#d8ff4f] ring-1 ring-[#d8ff4f]/50' : st.cardBorder} hover:border-white/30 p-3.5 flex flex-col justify-between gap-2.5 transition">
+                <div data-doc-card="${doc.docId}" style="animation-delay:${Math.min(docIdx * 45, 360)}ms" class="q-stagger-card cursor-pointer rounded-2xl bg-[#111118] border ${isFocused ? 'border-[#d8ff4f] ring-1 ring-[#d8ff4f]/50' : st.cardBorder} hover:border-white/30 p-3.5 flex flex-col justify-between gap-2.5 transition">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
@@ -1592,10 +2827,10 @@
                       </div>
                       <p class="text-[10px] font-mono-code text-zinc-400 mt-0.5">${formatPageRange(doc.pageNums)}${doc.isRequired ? ' · Wajib' : ' · Opsional'}</p>
                     </div>
-                    <span class="shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${st.badgeCls}">${st.label}</span>
+                    <span class="shrink-0 text-lg font-black font-mono-code leading-none ${st.pctCls}">${doc.docStatus === 'optional_absent' ? '—' : `${docPct}%`}</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-[#222230] overflow-hidden">
-                    <div class="h-full rounded-full transition-all duration-300" style="width:${docPct}%;background:${st.barColor}"></div>
+                    <div class="q-bar-animated h-full rounded-full transition-all duration-500 ${st.barCls}" style="width:${docPct}%;background:${st.barColor}"></div>
                   </div>
                   <div class="flex items-center justify-between gap-2 text-[10px]">
                     <span class="font-semibold ${ttdCls}">${ttdLabel}</span>
@@ -1610,7 +2845,7 @@
 
             docsGridEl.querySelectorAll('[data-doc-card]').forEach((card) => {
               card.addEventListener('click', (e) => {
-                if (e.target.closest('[data-mark-required]')) return;
+                if (e.target.closest('[data-mark-required]') || e.target.closest('[data-jump-page]')) return;
                 const docId = card.getAttribute('data-doc-card');
                 rmFocusedDocId = (rmFocusedDocId === docId) ? null : docId;
                 if (rmFocusedDocId && rmDocSigMap[rmFocusedDocId]) {
@@ -1618,6 +2853,15 @@
                   renderTtdInspectCard();
                 }
                 renderRmResults();
+              });
+            });
+
+            docsGridEl.querySelectorAll('[data-jump-page]').forEach((btn) => {
+              btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const [docId, pgStr] = (btn.getAttribute('data-jump-page') || '').split(':');
+                rmZoomTargetDocId = docId;
+                openPdfZoomModal(Number(pgStr) || 1);
               });
             });
 
@@ -1641,6 +2885,9 @@
               activeDocBadge.classList.add('hidden');
             }
           }
+
+          renderPageSearchResults();
+          applyPreviewIssueFilter();
 
           // Render Anomalies
           if (anomalyBox && anomalyList) {
@@ -1775,7 +3022,7 @@
               const [docId, pageStr] = (btn.getAttribute('data-doc-pick-ttd') || '').split(':');
               rmZoomTargetDocId = docId;
               rmActiveTtdDocId = docId;
-              openPdfZoomModal(Number(pageStr) || 1);
+              openPdfZoomModal(Number(pageStr) || 1, true);
             });
           });
 
@@ -1785,6 +3032,135 @@
               delete rmOptionalRequiredOverrides[docId];
               runAnalysis(true, true);
             });
+          });
+        }
+
+        function renderPageSearchResults() {
+          if (!pageSearchInputEl || !pageSearchResultsEl || !pageSearchMetaEl) return;
+          const q = (pageSearchInputEl.value || '').trim();
+          if (btnClearPageSearch) btnClearPageSearch.classList.toggle('hidden', !q);
+          if (!q || q.length < 2) {
+            pageSearchResultsEl.classList.add('hidden');
+            pageSearchResultsEl.innerHTML = '';
+            pageSearchMetaEl.textContent = rmCurrentPages.length ? `${rmCurrentPages.length} halaman siap dicari` : '';
+            return;
+          }
+          const qLow = q.toLowerCase();
+          const hits = [];
+          rmCurrentPages.forEach((pg) => {
+            const lines = (pg.text || '').split(/\r?\n/);
+            const matchedLines = [];
+            for (const ln of lines) {
+              if (ln.toLowerCase().includes(qLow)) {
+                matchedLines.push(cleanVal(ln).slice(0, 110));
+                if (matchedLines.length >= 2) break;
+              }
+            }
+            if (matchedLines.length) {
+              hits.push({
+                pageNum: pg.pageNum,
+                docId: pg.docType,
+                docName: (RM_DOC_MAP[pg.docType] || {}).shortName || 'Lainnya',
+                snippets: matchedLines
+              });
+            }
+          });
+          pageSearchMetaEl.textContent = `${hits.length} halaman cocok`;
+          pageSearchResultsEl.classList.remove('hidden');
+          if (!hits.length) {
+            pageSearchResultsEl.innerHTML = `<div class="text-[11px] text-zinc-400 px-2 py-1.5">Kata "${escapeHtmlSafe(q)}" tidak ditemukan di halaman mana pun.</div>`;
+            return;
+          }
+          pageSearchResultsEl.innerHTML = hits.map((h) => `
+            <div class="rounded-xl bg-[#0d0d13] border border-white/10 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-mono-code font-bold px-2 py-0.5 rounded bg-[#d8ff4f]/15 text-[#d8ff4f]">Hal ${h.pageNum}</span>
+                  <span class="text-[11px] font-bold text-white">${escapeHtmlSafe(h.docName)}</span>
+                </div>
+                <p class="text-[11px] font-mono-code text-zinc-300 truncate">${escapeHtmlSafe(h.snippets.join(' · '))}</p>
+              </div>
+              <button type="button" data-search-jump="${h.docId}:${h.pageNum}" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1d1d2b] hover:bg-[#d8ff4f] text-[#a8dcff] hover:text-[#0a0a0d] border border-[#a8dcff]/30">
+                ${rmActivePdfDoc ? `Buka Hal ${h.pageNum}` : 'Fokus Berkas'}
+              </button>
+            </div>
+          `).join('');
+
+          pageSearchResultsEl.querySelectorAll('[data-search-jump]').forEach((b) => {
+            b.addEventListener('click', () => {
+              const [dId, pgStr] = (b.getAttribute('data-search-jump') || '').split(':');
+              if (rmActivePdfDoc) {
+                rmZoomTargetDocId = dId;
+                openPdfZoomModal(Number(pgStr) || 1);
+              } else if (dId && RM_DOC_MAP[dId]) {
+                rmFocusedDocId = dId;
+                renderRmResults();
+              }
+            });
+          });
+        }
+
+        if (pageSearchInputEl) pageSearchInputEl.addEventListener('input', renderPageSearchResults);
+        function applyPreviewIssueFilter() {
+          if (!pdfPreviewStrip) return;
+          const issueDocSet = new Set(
+            rmDocEvaluations
+              .filter((d) => d.docStatus === 'incomplete' || d.docStatus === 'missing_doc')
+              .map((d) => d.docId)
+          );
+          pdfPreviewStrip.querySelectorAll('[data-preview-page]').forEach((card) => {
+            if (!rmPreviewIssuesOnly) {
+              card.classList.remove('hidden');
+              return;
+            }
+            const docType = card.getAttribute('data-preview-doc');
+            const show = issueDocSet.has(docType) || docType === 'lainnya';
+            card.classList.toggle('hidden', !show);
+          });
+        }
+
+        if (btnPreviewIssuesOnly) {
+          btnPreviewIssuesOnly.addEventListener('click', () => {
+            rmPreviewIssuesOnly = !rmPreviewIssuesOnly;
+            btnPreviewIssuesOnly.className = rmPreviewIssuesOnly
+              ? 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#ffa575] text-[#0a0a0d]'
+              : 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
+            applyPreviewIssueFilter();
+          });
+        }
+
+        if (btnClearPageSearch) {
+          btnClearPageSearch.addEventListener('click', () => {
+            pageSearchInputEl.value = '';
+            renderPageSearchResults();
+          });
+        }
+
+        if (btnSortIssues) {
+          btnSortIssues.addEventListener('click', () => {
+            rmSortIssuesFirst = !rmSortIssuesFirst;
+            btnSortIssues.className = rmSortIssuesFirst
+              ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]'
+              : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
+            renderRmResults();
+          });
+        }
+
+        if (btnHideComplete) {
+          btnHideComplete.addEventListener('click', () => {
+            rmHideCompleteDocs = !rmHideCompleteDocs;
+            btnHideComplete.className = rmHideCompleteDocs
+              ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#c7a7ff] text-[#0a0a0d]'
+              : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
+            renderRmResults();
+          });
+        }
+
+        if (btnToggleDocsLayout) {
+          btnToggleDocsLayout.addEventListener('click', () => {
+            rmDocsLayoutMode = rmDocsLayoutMode === 'stack' ? 'grid' : 'stack';
+            btnToggleDocsLayout.textContent = rmDocsLayoutMode === 'stack' ? 'Mode: Ke Bawah' : 'Mode: Grid';
+            renderRmResults();
           });
         }
 
@@ -2034,8 +3410,10 @@
           rmActivePdfDoc = pdf;
           if (!pdfPreviewWrap || !pdfPreviewStrip) return;
           pdfPreviewStrip.innerHTML = '';
-          const maxShow = Math.min(pdf.numPages, 12);
-          pdfPageInfo.textContent = `Menampilkan ${maxShow} dari ${pdf.numPages} halaman`;
+          const maxShow = Math.min(pdf.numPages, 24);
+          pdfPageInfo.textContent = pdf.numPages > maxShow
+            ? `Pratinjau ${maxShow} dari ${pdf.numPages} hal (semua ${pdf.numPages} hal tetap diaudit & bisa dibuka lewat tombol "Buka Hal")`
+            : `Menampilkan semua ${pdf.numPages} halaman`;
 
           const docOptionsHtml = [
             ...RM_DOC_TYPES.map((d) => `<option value="${d.id}">${escapeHtmlSafe(d.shortName)}</option>`),
@@ -2049,6 +3427,8 @@
 
             const card = document.createElement('div');
             card.className = 'shrink-0 w-36 rounded-xl bg-[#151520] border border-white/10 p-1.5 flex flex-col gap-1.5';
+            card.setAttribute('data-preview-page', String(p));
+            card.setAttribute('data-preview-doc', pgMeta.docType || 'lainnya');
 
             const btnImg = document.createElement('button');
             btnImg.type = 'button';
@@ -2091,16 +3471,61 @@
           pdfPreviewWrap.classList.remove('hidden');
         }
 
-        async function openPdfZoomModal(pageNum) {
-          if (!rmActivePdfDoc || !zoomModal || !zoomCanvas) return;
+        async function renderSplitPage(pageNum) {
+          if (!rmActivePdfDoc || !splitCanvasEl) return;
+          rmSplitPageNum = Math.max(1, Math.min(rmActivePdfDoc.numPages, pageNum));
+          const pgMeta = rmCurrentPages.find((p) => p.pageNum === rmSplitPageNum);
+          const docNm = pgMeta && RM_DOC_MAP[pgMeta.docType] ? RM_DOC_MAP[pgMeta.docType].shortName : 'Lainnya';
+          const rot = rmPageRotations[rmSplitPageNum] || 0;
+          if (splitPageLabelEl) splitPageLabelEl.textContent = `Hal ${rmSplitPageNum}/${rmActivePdfDoc.numPages} · ${docNm}${rot ? ` (${rot}°)` : ''}`;
+          const page = await rmActivePdfDoc.getPage(rmSplitPageNum);
+          const vp = page.getViewport({ scale: 1.25, rotation: (page.rotate + rot) % 360 });
+          splitCanvasEl.width = Math.round(vp.width);
+          splitCanvasEl.height = Math.round(vp.height);
+          await page.render({ canvasContext: splitCanvasEl.getContext('2d'), viewport: vp }).promise;
+        }
+
+        function setSplitView(active) {
+          if (active && !rmActivePdfDoc) {
+            showToast('Unggah file PDF terlebih dahulu untuk memakai Mode Layar Pisah.', 'info');
+            return;
+          }
+          rmSplitViewActive = !!active;
+          if (splitContainerEl && splitPdfPaneEl && splitAuditPaneEl) {
+            if (rmSplitViewActive) {
+              splitContainerEl.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4 items-start';
+              splitPdfPaneEl.classList.remove('hidden');
+              splitAuditPaneEl.className = 'lg:col-span-7 space-y-4 min-w-0';
+              renderSplitPage(rmSplitPageNum);
+            } else {
+              splitContainerEl.className = 'grid grid-cols-1 gap-4 items-start';
+              splitPdfPaneEl.classList.add('hidden');
+              splitAuditPaneEl.className = 'space-y-4 min-w-0';
+            }
+          }
+          if (btnSplitView) {
+            btnSplitView.className = rmSplitViewActive
+              ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#a8dcff] text-[#0a0a0d]'
+              : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-[#a8dcff] border border-[#a8dcff]/30';
+          }
+        }
+
+        async function openPdfZoomModal(pageNum, forceModal = false) {
+          if (!rmActivePdfDoc) return;
+          if (rmSplitViewActive && !forceModal) {
+            await renderSplitPage(pageNum);
+            return;
+          }
+          if (!zoomModal || !zoomCanvas) return;
           rmZoomPageNum = Math.max(1, Math.min(rmActivePdfDoc.numPages, pageNum));
           const targetName = rmZoomTargetDocId && RM_DOC_MAP[rmZoomTargetDocId] ? ` (${RM_DOC_MAP[rmZoomTargetDocId].shortName})` : '';
-          zoomTitle.textContent = `Halaman ${rmZoomPageNum}/${rmActivePdfDoc.numPages}${targetName} — Tarik kotak di area tanda tangan tulis tangan`;
-          zoomStatus.textContent = 'Siap pilih kotak TTD tulis tangan';
+          const rot = rmPageRotations[rmZoomPageNum] || 0;
+          zoomTitle.textContent = `Halaman ${rmZoomPageNum}/${rmActivePdfDoc.numPages}${targetName}${rot ? ` · Putar ${rot}°` : ''} — Tarik kotak di area TTD`;
+          zoomStatus.textContent = 'Siap pilih kotak TTD tulis tangan · Panah ← / → pindah halaman';
           zoomModal.classList.remove('hidden');
           zoomModal.classList.add('flex');
           const page = await rmActivePdfDoc.getPage(rmZoomPageNum);
-          const vp = page.getViewport({ scale: 1.5 });
+          const vp = page.getViewport({ scale: 1.5, rotation: (page.rotate + rot) % 360 });
           zoomCanvas.width = Math.round(vp.width);
           zoomCanvas.height = Math.round(vp.height);
           await page.render({ canvasContext: zoomCanvas.getContext('2d'), viewport: vp }).promise;
@@ -2113,8 +3538,40 @@
           if (zoomDragBox) zoomDragBox.classList.add('hidden');
         }
 
+        if (btnSplitView) btnSplitView.addEventListener('click', () => setSplitView(!rmSplitViewActive));
+        if (btnSplitClose) btnSplitClose.addEventListener('click', () => setSplitView(false));
+        if (btnSplitPrev) btnSplitPrev.addEventListener('click', () => { if (rmActivePdfDoc && rmSplitPageNum > 1) renderSplitPage(rmSplitPageNum - 1); });
+        if (btnSplitNext) btnSplitNext.addEventListener('click', () => { if (rmActivePdfDoc && rmSplitPageNum < rmActivePdfDoc.numPages) renderSplitPage(rmSplitPageNum + 1); });
+        if (btnSplitRotate) {
+          btnSplitRotate.addEventListener('click', () => {
+            rmPageRotations[rmSplitPageNum] = ((rmPageRotations[rmSplitPageNum] || 0) + 90) % 360;
+            renderSplitPage(rmSplitPageNum);
+          });
+        }
+        if (btnZoomRotate) {
+          btnZoomRotate.addEventListener('click', () => {
+            rmPageRotations[rmZoomPageNum] = ((rmPageRotations[rmZoomPageNum] || 0) + 90) % 360;
+            openPdfZoomModal(rmZoomPageNum, true);
+          });
+        }
+        if (quickNoteInputEl) {
+          quickNoteInputEl.addEventListener('input', () => {
+            rmCurrentNote = quickNoteInputEl.value || '';
+            if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) {
+              rmBatchRecords[rmActiveBatchIndex].note = rmCurrentNote;
+            }
+          });
+        }
         if (btnCloseZoom) btnCloseZoom.addEventListener('click', closePdfZoomModal);
+        if (btnZoomPrev) btnZoomPrev.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1); });
+        if (btnZoomNext) btnZoomNext.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1); });
         if (zoomModal) zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closePdfZoomModal(); });
+        window.addEventListener('keydown', (e) => {
+          if (!zoomModal || zoomModal.classList.contains('hidden')) return;
+          if (e.key === 'Escape') closePdfZoomModal();
+          else if (e.key === 'ArrowLeft' && rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1);
+          else if (e.key === 'ArrowRight' && rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1);
+        });
         if (btnOpenTtdPicker) {
           btnOpenTtdPicker.addEventListener('click', () => {
             if (!rmActivePdfDoc) {
@@ -2123,7 +3580,7 @@
             }
             rmZoomTargetDocId = rmActiveTtdDocId;
             const info = rmActiveTtdDocId ? rmDocSigMap[rmActiveTtdDocId] : null;
-            openPdfZoomModal((info && info.pageNum) || rmActivePdfDoc.numPages);
+            openPdfZoomModal((info && info.pageNum) || rmActivePdfDoc.numPages, true);
           });
         }
 
@@ -2255,15 +3712,19 @@
           batchArea.classList.remove('hidden');
           const totalFiles = rmBatchRecords.length;
           const passFiles = rmBatchRecords.filter((r) => r.issueDocNames.length === 0).length;
+          const checkedCount = rmBatchRecords.filter((r) => r.checkedDone).length;
           const avgPct = Math.round(rmBatchRecords.reduce((acc, r) => acc + r.pct, 0) / totalFiles);
 
-          batchMeta.textContent = `${totalFiles} bundel PDF diaudit lokal · Klik "Lihat Detail" untuk melihat pemisahan berkas & cek TTD tulis tangan.`;
+          batchMeta.textContent = `${totalFiles} bundel PDF · Sudah dicek: ${checkedCount}/${totalFiles} pasien · Sedang dibuka: #${rmActiveBatchIndex + 1}`;
           batchStats.innerHTML = `
-            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Total File PDF</p><p class="text-base font-black text-white">${totalFiles}</p></div>
+            <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Sudah Dicek</p><p class="text-base font-black text-[#a8dcff]">${checkedCount}/${totalFiles}</p></div>
             <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Semua Berkas Lengkap</p><p class="text-base font-black text-emerald-400">${passFiles}/${totalFiles}</p></div>
             <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Perlu Dilengkapi</p><p class="text-base font-black text-rose-400">${totalFiles - passFiles}</p></div>
             <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Rata-rata Skor</p><p class="text-base font-black text-[#d8ff4f]">${avgPct}%</p></div>
           `;
+
+          if (btnBatchPrev) btnBatchPrev.disabled = rmActiveBatchIndex <= 0;
+          if (btnBatchNext) btnBatchNext.disabled = rmActiveBatchIndex >= totalFiles - 1;
 
           batchTbody.innerHTML = rmBatchRecords.map((rec, idx) => {
             const isSel = idx === rmActiveBatchIndex;
@@ -2272,7 +3733,10 @@
               ? `<span class="text-rose-300 font-semibold">${escapeHtmlSafe(rec.issueDocNames.slice(0, 3).join(', '))}${rec.issueDocNames.length > 3 ? ` +${rec.issueDocNames.length - 3}` : ''}</span>`
               : '<span class="text-emerald-300 font-bold">Lengkap semua</span>';
             return `
-              <tr class="${isSel ? 'bg-[#1a1d2a]' : 'hover:bg-[#14141e]'} transition">
+              <tr class="${isSel ? 'bg-[#1a1d2a]' : (rec.checkedDone ? 'opacity-65' : 'hover:bg-[#14141e]')} transition">
+                <td class="px-3 py-2 text-center">
+                  <input type="checkbox" data-batch-check="${idx}" ${rec.checkedDone ? 'checked' : ''} class="w-4 h-4 rounded accent-[#d8ff4f] cursor-pointer" title="Tandai pasien ini sudah dicek" />
+                </td>
                 <td class="px-3 py-2 font-semibold truncate max-w-[180px]" title="${escapeHtmlSafe(rec.fileName)}">${escapeHtmlSafe(rec.fileName)}</td>
                 <td class="px-3 py-2 font-mono-code font-bold ${scoreCls}">${rec.pct}%</td>
                 <td class="px-3 py-2 text-[11px]">${issueHtml}</td>
@@ -2286,6 +3750,16 @@
             `;
           }).join('');
 
+          batchTbody.querySelectorAll('[data-batch-check]').forEach((cb) => {
+            cb.addEventListener('change', () => {
+              const i = Number(cb.getAttribute('data-batch-check'));
+              if (rmBatchRecords[i]) {
+                rmBatchRecords[i].checkedDone = cb.checked;
+                renderBatchTable();
+              }
+            });
+          });
+
           batchTbody.querySelectorAll('[data-batch-open]').forEach((b) => {
             b.addEventListener('click', async () => {
               await openBatchRecord(Number(b.getAttribute('data-batch-open')));
@@ -2298,6 +3772,8 @@
           if (!rec) return;
           rmActiveBatchIndex = idx;
           rmCurrentFileName = rec.fileName;
+          rmCurrentNote = rec.note || '';
+          if (quickNoteInputEl) quickNoteInputEl.value = rmCurrentNote;
           rmCurrentPages = rec.pages || [];
           rmDocSigMap = rec.sigMap || {};
           rmActiveTtdDocId = null;
@@ -2311,8 +3787,33 @@
           else if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
           renderTtdInspectCard();
           if (resultArea) resultArea.classList.remove('hidden');
+          setInputPanelCollapsed(true);
           renderRmResults();
           renderBatchTable();
+        }
+
+        if (btnBatchPrev) {
+          btnBatchPrev.addEventListener('click', async () => {
+            if (rmActiveBatchIndex > 0) await openBatchRecord(rmActiveBatchIndex - 1);
+          });
+        }
+        if (btnBatchNext) {
+          btnBatchNext.addEventListener('click', async () => {
+            if (rmActiveBatchIndex < rmBatchRecords.length - 1) await openBatchRecord(rmActiveBatchIndex + 1);
+          });
+        }
+        if (btnBatchMarkNext) {
+          btnBatchMarkNext.addEventListener('click', async () => {
+            if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) {
+              rmBatchRecords[rmActiveBatchIndex].checkedDone = true;
+              if (rmActiveBatchIndex < rmBatchRecords.length - 1) {
+                await openBatchRecord(rmActiveBatchIndex + 1);
+              } else {
+                renderBatchTable();
+                showToast('Semua pasien dalam batch ini sudah ditandai selesai dicek!', 'success');
+              }
+            }
+          });
         }
 
         if (btnConfirmTtdYes) {
@@ -2448,6 +3949,7 @@
               else if (pdfPreviewWrap) pdfPreviewWrap.classList.add('hidden');
               renderTtdInspectCard();
               if (resultArea) resultArea.classList.remove('hidden');
+              setInputPanelCollapsed(true);
               renderRmResults();
               showToast('Pemisahan & cek kelengkapan berkas RM selesai.', 'success');
             } else {
@@ -2588,6 +4090,22 @@
           rmOptionalRequiredOverrides = {};
           rmActivePdfDoc = null;
           rmCurrentFileName = 'Teks Manual';
+          rmCurrentNote = '';
+          rmPageRotations = {};
+          setSplitView(false);
+          setInputPanelCollapsed(false);
+          if (btnToggleInputPanel) btnToggleInputPanel.classList.add('hidden');
+          if (quickNoteInputEl) quickNoteInputEl.value = '';
+          if (pageSearchInputEl) pageSearchInputEl.value = '';
+          if (pageSearchResultsEl) { pageSearchResultsEl.innerHTML = ''; pageSearchResultsEl.classList.add('hidden'); }
+          if (pageSearchMetaEl) pageSearchMetaEl.textContent = '';
+          if (btnClearPageSearch) btnClearPageSearch.classList.add('hidden');
+          if (splitCanvasEl) {
+            const sCtx = splitCanvasEl.getContext('2d');
+            if (sCtx) sCtx.clearRect(0, 0, splitCanvasEl.width, splitCanvasEl.height);
+            splitCanvasEl.width = 1;
+            splitCanvasEl.height = 1;
+          }
           textInputEl.value = '';
           fileInputEl.value = '';
           fileStatusEl.textContent = 'Otomatis mendeteksi berkas per halaman · 0% upload ke server';
@@ -2600,6 +4118,7 @@
           if (resultArea) resultArea.classList.add('hidden');
           if (anomalyBox) anomalyBox.classList.add('hidden');
           if (checklistEl) checklistEl.innerHTML = '';
+          if (quickPatientStripEl) { quickPatientStripEl.innerHTML = ''; quickPatientStripEl.classList.add('hidden'); }
           if (docsGridEl) docsGridEl.innerHTML = '';
           if (docSummaryStatsEl) docSummaryStatsEl.innerHTML = '';
           if (ttdDocSelect) ttdDocSelect.innerHTML = '';
@@ -2629,6 +4148,10 @@
             `Ringkasan: ${completeDocs}/${audited.length} berkas lengkap`,
             ''
           ];
+          if (rmCurrentNote && rmCurrentNote.trim()) {
+            lines.push(`Catatan Petugas: ${rmCurrentNote.trim()}`);
+            lines.push('');
+          }
           if (rmLastAnomalies.length) {
             lines.push('Peringatan Anomali / Typo:');
             rmLastAnomalies.forEach((a, i) => lines.push(`! ${i + 1}. ${a}`));
@@ -2750,6 +4273,12 @@
               page.drawText(`Tanggal: ${dateStr}  |  Berkas Lengkap: ${completeDocs}/${audited.length}  |  Privasi: ${mask ? 'Sensor Aktif' : 'Normal'}`, { x: marginX + 14, y: y - 36, size: 8.5, font: fontReg, color: rgb(0.88, 0.9, 0.94) });
               y -= 66;
 
+              if (rmCurrentNote && rmCurrentNote.trim()) {
+                ensureSpace(22);
+                page.drawText(cleanAscii('Catatan Petugas: ' + rmCurrentNote.trim()).slice(0, 92), { x: marginX, y, size: 8.5, font: fontBold, color: rgb(0.2, 0.25, 0.45) });
+                y -= 16;
+              }
+
               if (rmLastAnomalies.length) {
                 ensureSpace(30 + rmLastAnomalies.length * 14);
                 page.drawText('PERINGATAN ANOMALI & CEK LOGIKA:', { x: marginX, y, size: 9, font: fontBold, color: rgb(0.75, 0.12, 0.22) });
@@ -2820,15 +4349,17 @@
           btnExportBatchCsv.addEventListener('click', () => {
             if (!rmBatchRecords.length) return;
             const mask = maskPrivacyEl && maskPrivacyEl.checked;
-            const rows = [['No', 'Nama File PDF', 'Skor (%)', 'Berkas Lengkap', 'TTD Tulis', 'Berkas Tidak Lengkap / Tidak Ada']];
+            const rows = [['No', 'Nama File PDF', 'Sudah Dicek', 'Skor (%)', 'Berkas Lengkap', 'TTD Tulis', 'Berkas Tidak Lengkap / Tidak Ada', 'Catatan']];
             rmBatchRecords.forEach((rec, i) => {
               rows.push([
                 i + 1,
                 mask ? `Bundel_RM_${i + 1}.pdf` : rec.fileName,
+                rec.checkedDone ? 'Ya' : 'Belum',
                 rec.pct,
                 `${rec.completeDocs}/${rec.totalDocs}`,
                 rec.ttdSummary,
-                rec.issueDocNames.length ? rec.issueDocNames.join('; ') : 'Semua Lengkap'
+                rec.issueDocNames.length ? rec.issueDocNames.join('; ') : 'Semua Lengkap',
+                rec.note || ''
               ]);
             });
             downloadCsvFile(`rekap-batch-berkas-rm-${new Date().toISOString().slice(0, 10)}.csv`, rows);
