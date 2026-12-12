@@ -7,6 +7,7 @@
   <meta name="description" content="Alat bantu skrining kelengkapan berkas rekam medis per formulir (Triase, Asesmen, CPPT, Informed Consent, Resume Medis) 100% lokal di browser, 0% upload data pasien." />
   <meta name="theme-color" content="#0a0a0d" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230a0a0d%22/%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20rx%3D%2214%22%20fill%3D%22none%22%20stroke%3D%22%23d8ff4f%22%20stroke-opacity%3D%220.35%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2231%22%20r%3D%2217%22%20fill%3D%22none%22%20stroke%3D%22%23d8ff4f%22%20stroke-width%3D%226%22/%3E%3Cpath%20d%3D%22M40%2040l9%209%22%20stroke%3D%22%23d8ff4f%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M24%2031.5l5%205%2010-10.5%22%20fill%3D%22none%22%20stroke%3D%22%23a8dcff%22%20stroke-width%3D%224.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
 
@@ -38,52 +39,41 @@
     body {
       font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--ql-bg);
+      background-image:
+        radial-gradient(640px circle at 10% 0%, rgba(216, 255, 79, 0.07), transparent 55%),
+        radial-gradient(600px circle at 92% 4%, rgba(199, 167, 255, 0.08), transparent 55%);
+      background-repeat: no-repeat;
       color: #e4e4ec;
       min-height: 100vh;
       position: relative;
       overflow-x: hidden;
     }
 
-    /* Subtle QithLab Neo-Bento Ambient Glow + Dot Grid */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(680px circle at 10% -5%, rgba(216, 255, 79, 0.075), transparent 55%),
-        radial-gradient(640px circle at 92% 4%, rgba(199, 167, 255, 0.085), transparent 55%),
-        radial-gradient(520px circle at 50% 100%, rgba(168, 220, 255, 0.045), transparent 60%),
-        radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
-    }
-
-    header, main, footer, .q-layer {
-      position: relative;
-      z-index: 1;
-    }
+    header, main, footer, .q-layer { position: relative; z-index: 1; }
 
     .font-mono-code {
       font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
-    /* QithLab Neo-Bento Card */
     .bento-card {
       background: linear-gradient(180deg, #16161f 0%, #121219 100%);
       border: 1px solid #252534;
       border-radius: 1.5rem;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
 
     .bento-mini {
       background: #14141b;
       border: 1px solid #242433;
       border-radius: 1.25rem;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .bento-mini:hover {
+      transform: translateY(-2px);
+      border-color: rgba(216, 255, 79, 0.32);
     }
 
-    /* QithLab Studio Input */
     .studio-input {
       background-color: #0d0d13;
       border: 1px solid #272738;
@@ -91,623 +81,181 @@
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
-    .studio-input:hover {
-      border-color: #383850;
-    }
+    .studio-input:hover { border-color: #383850; }
     .studio-input:focus {
       border-color: #d8ff4f;
       box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.14);
       background-color: #0f0f17;
     }
-    select.studio-input option {
-      background-color: #14141b;
-      color: #f4f4f6;
-    }
+    select.studio-input option { background-color: #14141b; color: #f4f4f6; }
 
-    /* Tactile Button Bounce + Neon Touch Ripple (Zero SFX) */
     button, .q-btn {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    button:not(:disabled):active, .q-btn:active {
-      transform: scale(0.965);
-    }
-    .q-ripple-dot {
-      position: absolute;
-      border-radius: 9999px;
-      pointer-events: none;
-      transform: translate(-50%, -50%) scale(0);
-      background: radial-gradient(circle, rgba(216, 255, 79, 0.42) 0%, rgba(199, 167, 255, 0.18) 60%, transparent 100%);
-      animation: qRippleAnim 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-    @keyframes qRippleAnim {
-      to {
-        transform: translate(-50%, -50%) scale(2.8);
-        opacity: 0;
-      }
+    button:not(:disabled):active, .q-btn:active { transform: scale(0.97); }
+    #rmDocsGrid > div, #rmPagePreviews > div {
+      content-visibility: auto;
+      contain-intrinsic-size: 140px;
     }
 
-    /* Zoom-Fade Pop-ups */
     @keyframes qZoomFadeIn {
       0% { opacity: 0; transform: scale(0.94) translateY(8px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .q-zoom-fade {
-      animation: qZoomFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
+    .q-zoom-fade { animation: qZoomFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    /* Dropzone Active State */
     .rm-dropzone-active {
       border-color: #d8ff4f !important;
       background-color: rgba(216, 255, 79, 0.08) !important;
       box-shadow: 0 0 0 3px rgba(216, 255, 79, 0.16);
     }
 
-    /* =============================================
-       QITHLAB SIGNATURE COLORFUL ANIMATIONS
-       ============================================= */
-    @keyframes qSpectrumFlow {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-    @keyframes qAmbientFloat {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-      33% { transform: translate3d(24px, -16px, 0) scale(1.06); }
-      66% { transform: translate3d(-18px, 14px, 0) scale(0.96); }
-    }
+    /* QithLab Lightweight UI Animations */
     @keyframes qStaggerIn {
-      0% { opacity: 0; transform: translateY(12px) scale(0.985); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
-    @keyframes qBarSheen {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(250%); }
+    @keyframes qDotBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
     }
-    @keyframes qPulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(216, 255, 79, 0.45); }
-      70% { box-shadow: 0 0 0 8px rgba(216, 255, 79, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(216, 255, 79, 0); }
+    @keyframes qLetterSweep {
+      0%, 100% { opacity: 1; transform: translateY(0); color: #ffffff; }
+      40% { opacity: 0.9; transform: translateY(-2px); color: #d8ff4f; }
+    }
+    @keyframes qLetterSweepLight {
+      0%, 100% { opacity: 1; transform: translateY(0); color: #0f172a; }
+      40% { opacity: 0.9; transform: translateY(-2px); color: #15803d; }
     }
 
-    /* Top Neon Spectrum Accent Bar */
     .q-spectrum-bar {
       height: 3px;
       width: 100%;
       background: linear-gradient(90deg, #d8ff4f, #a8dcff, #c7a7ff, #ffa575, #d8ff4f);
-      background-size: 260% 100%;
-      animation: qSpectrumFlow 7s ease infinite;
     }
 
-    /* Animated Ambient Orbs (Gentle & Non-Distracting) */
-    .q-orb-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-    .q-orb {
-      position: absolute;
-      border-radius: 9999px;
-      filter: blur(78px);
-      opacity: 0.22;
-      animation: qAmbientFloat 16s ease-in-out infinite;
-    }
-    .q-orb-lime { width: 340px; height: 340px; top: -110px; left: -60px; background: #d8ff4f; animation-delay: 0s; }
-    .q-orb-purple { width: 360px; height: 360px; top: 40px; right: -90px; background: #c7a7ff; animation-delay: -5s; }
-    .q-orb-sky { width: 300px; height: 300px; bottom: -100px; left: 38%; background: #a8dcff; animation-delay: -10s; opacity: 0.14; }
-    .q-orb-peach { width: 240px; height: 240px; bottom: 12%; right: 8%; background: #ffa575; animation-delay: -7s; opacity: 0.12; }
-
-    html.light-theme .q-orb { opacity: 0.12; filter: blur(90px); }
-    html.light-theme .q-spectrum-bar {
-      background: linear-gradient(90deg, #16a34a, #0284c7, #7c3aed, #ea580c, #16a34a);
-      background-size: 260% 100%;
-    }
-
-    /* Kinetic QithLab Brand Wordmark (Sweeping Shimmer + Gentle Wave) */
-    @keyframes qLetterSweep {
-      0%, 62%, 100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        color: #ffffff;
-        text-shadow: none;
-      }
-      14% {
-        opacity: 0.35;
-        transform: translateY(1px) scale(0.96);
-        color: #a8dcff;
-      }
-      28% {
-        opacity: 1;
-        transform: translateY(-2.5px) scale(1.06);
-        color: #d8ff4f;
-        text-shadow: 0 0 14px rgba(216, 255, 79, 0.55);
-      }
-      44% {
-        opacity: 0.92;
-        transform: translateY(-1px) scale(1.02);
-        color: #c7a7ff;
-        text-shadow: 0 0 10px rgba(199, 167, 255, 0.4);
-      }
-    }
-    @keyframes qLetterSweepLight {
-      0%, 62%, 100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        color: #0f172a;
-      }
-      14% {
-        opacity: 0.55;
-        transform: translateY(1px) scale(0.97);
-        color: #0369a1;
-      }
-      28% {
-        opacity: 1;
-        transform: translateY(-2.5px) scale(1.06);
-        color: #15803d;
-      }
-      44% {
-        opacity: 0.95;
-        transform: translateY(-1px) scale(1.02);
-        color: #6d28d9;
-      }
-    }
-    .q-wordmark {
-      display: inline-flex;
-      align-items: baseline;
-      letter-spacing: -0.025em;
-    }
-    .q-wordmark span {
-      display: inline-block;
-      animation: qLetterSweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    html.light-theme .q-wordmark span {
-      animation-name: qLetterSweepLight;
-    }
+    .q-wordmark { display: inline-flex; align-items: baseline; letter-spacing: -0.025em; }
+    .q-wordmark span { display: inline-block; animation: qLetterSweep 1.1s ease-out 1; }
     .q-wordmark span:nth-child(1) { animation-delay: 0.00s; }
-    .q-wordmark span:nth-child(2) { animation-delay: 0.09s; }
-    .q-wordmark span:nth-child(3) { animation-delay: 0.18s; }
-    .q-wordmark span:nth-child(4) { animation-delay: 0.27s; }
-    .q-wordmark span:nth-child(5) { animation-delay: 0.36s; }
-    .q-wordmark span:nth-child(6) { animation-delay: 0.45s; }
-    .q-wordmark span:nth-child(7) { animation-delay: 0.54s; }
-
-    /* Hero Accent Text Shimmer */
-    @keyframes qHeroAccentFlow {
-      0%, 100% { color: #d8ff4f; text-shadow: 0 0 18px rgba(216, 255, 79, 0.22); }
-      50% { color: #a8dcff; text-shadow: 0 0 18px rgba(168, 220, 255, 0.25); }
-    }
-    .q-hero-accent {
-      animation: qHeroAccentFlow 5s ease-in-out infinite;
-    }
-    html.light-theme .q-hero-accent {
-      animation: none;
-      color: #166534 !important;
-      text-shadow: none !important;
-    }
+    .q-wordmark span:nth-child(2) { animation-delay: 0.06s; }
+    .q-wordmark span:nth-child(3) { animation-delay: 0.12s; }
+    .q-wordmark span:nth-child(4) { animation-delay: 0.18s; }
+    .q-wordmark span:nth-child(5) { animation-delay: 0.24s; }
+    .q-wordmark span:nth-child(6) { animation-delay: 0.30s; }
+    .q-wordmark span:nth-child(7) { animation-delay: 0.36s; }
+    .q-hero-accent { color: #d8ff4f; }
+    .q-brand-mark { transition: transform 0.2s ease; }
+    .q-brand-mark:hover { transform: rotate(-6deg) scale(1.05); }
+    .q-stagger-card { animation: qStaggerIn 0.22s ease-out both; }
+    .q-bar-animated { position: relative; overflow: hidden; }
+    .q-cta-glow { box-shadow: 0 6px 18px rgba(216, 255, 79, 0.18); }
+    .q-cta-glow:hover { transform: translateY(-1px); }
+    .q-live-dot { animation: qDotBlink 2.4s ease-in-out infinite; }
+    #qConfettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9998; }
 
     @media (prefers-reduced-motion: reduce) {
-      .q-wordmark span, .q-hero-accent { animation: none !important; }
-    }
-
-    /* Brand Logo Soft Pulse + Hover Tilt */
-    @keyframes qPulseRingLight {
-      0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.28); }
-      70% { box-shadow: 0 0 0 7px rgba(21, 128, 61, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0); }
-    }
-    .q-brand-mark {
-      animation: qPulseRing 3.6s ease-out infinite;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
-    }
-    html.light-theme .q-brand-mark {
-      background: linear-gradient(135deg, #d8ff4f 0%, #bef264 100%) !important;
-      border-color: #65a30d !important;
-      color: #0f172a !important;
-      box-shadow: 0 4px 12px rgba(77, 124, 15, 0.18) !important;
-      animation: qPulseRingLight 3.6s ease-out infinite;
-    }
-    html.light-theme .q-live-dot {
-      background-color: #16a34a !important;
-      animation: qPulseRingLight 2.2s ease-out infinite;
-    }
-    .q-brand-mark:hover {
-      transform: rotate(-6deg) scale(1.06);
-    }
-
-    /* Bento Card Hover Lift & Subtle Glow */
-    .bento-mini {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
-    }
-    .bento-mini:hover {
-      transform: translateY(-2px);
-      border-color: rgba(216, 255, 79, 0.32);
-    }
-    html.light-theme .bento-mini:hover {
-      border-color: #65a30d !important;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-    }
-
-    /* Staggered Card Reveal */
-    .q-stagger-card {
-      animation: qStaggerIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .q-stagger-card:hover {
-      transform: translateY(-2px);
-    }
-
-    /* Progress Bar Sheen Sweep */
-    .q-bar-animated {
-      position: relative;
-      overflow: hidden;
-    }
-    .q-bar-animated::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      width: 45%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
-      animation: qBarSheen 2.8s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    /* Primary CTA Subtle Neon Shimmer */
-    .q-cta-glow {
-      box-shadow: 0 0 0 0 rgba(216, 255, 79, 0.35), 0 8px 24px rgba(216, 255, 79, 0.18);
-    }
-    .q-cta-glow:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 0 28px rgba(216, 255, 79, 0.35), 0 10px 28px rgba(0, 0, 0, 0.35);
-    }
-
-    /* Live Status Dot */
-    .q-live-dot {
-      animation: qPulseRing 2.2s ease-out infinite;
-    }
-
-    /* Confetti Overlay Canvas */
-    #qConfettiCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 9998;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .q-orb, .q-spectrum-bar, .q-brand-mark, .q-bar-animated::after, .q-live-dot, .q-stagger-card {
+      .q-orb, .q-spectrum-bar, .q-brand-mark, .q-bar-animated::after, .q-live-dot, .q-stagger-card, .q-wordmark span, .q-hero-accent {
         animation: none !important;
       }
     }
 
-    /* Scrollbars */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0c0c11; }
     ::-webkit-scrollbar-thumb { background: #29293a; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b3b52; }
 
-    /* Toast Host */
-    #rmToastHost {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      pointer-events: none;
-    }
+    #rmToastHost { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 
-    /* =============================================
-       LIGHT THEME — High-Contrast & Ramah Mata (WCAG AAA)
-       ============================================= */
+    /* LIGHT THEME — High-Contrast & Ramah Mata (WCAG AAA) */
     html.light-theme { color-scheme: light; }
+    html.light-theme body { background-color: #eef2f6; color: #0f172a; }
     html.light-theme body {
-      background-color: #eef2f6;
-      color: #0f172a;
+      background-image:
+        radial-gradient(640px circle at 10% 0%, rgba(22, 163, 74, 0.06), transparent 55%),
+        radial-gradient(600px circle at 92% 4%, rgba(109, 40, 217, 0.05), transparent 55%);
     }
-    html.light-theme body::before {
-      background:
-        radial-gradient(640px circle at 10% -5%, rgba(22, 163, 74, 0.06), transparent 55%),
-        radial-gradient(640px circle at 92% 4%, rgba(109, 40, 217, 0.05), transparent 55%),
-        radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 24px 24px;
-    }
-    html.light-theme header {
-      background-color: rgba(255, 255, 255, 0.94) !important;
-      border-color: #cbd5e1 !important;
-      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
-    }
-    html.light-theme .bento-card {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
-    }
-    html.light-theme .bento-mini {
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
-    }
-    html.light-theme .studio-input,
-    html.light-theme select,
-    html.light-theme input,
-    html.light-theme textarea {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-      border: 1.5px solid #94a3b8 !important;
-    }
-    html.light-theme .studio-input::placeholder,
-    html.light-theme input::placeholder,
-    html.light-theme textarea::placeholder {
-      color: #475569 !important;
-      opacity: 1;
-    }
-    html.light-theme select.studio-input option {
-      background-color: #ffffff;
-      color: #0f172a;
-    }
-    html.light-theme .studio-input:focus {
-      border-color: #15803d !important;
-      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.18) !important;
-      background-color: #ffffff !important;
-    }
-
-    /* Sub-surfaces & Cards */
-    html.light-theme .bg-\[\#0a0a0d\],
-    html.light-theme .bg-\[\#0d0d13\],
-    html.light-theme .bg-\[\#0e0e14\],
-    html.light-theme .bg-\[\#101016\],
-    html.light-theme .bg-\[\#101017\],
-    html.light-theme .bg-\[\#10121a\],
-    html.light-theme .bg-\[\#101318\],
-    html.light-theme .bg-\[\#111118\],
-    html.light-theme .bg-\[\#14141b\],
-    html.light-theme .bg-\[\#151520\],
-    html.light-theme .bg-\[\#161621\],
-    html.light-theme .bg-\[\#18181f\],
-    html.light-theme .bg-\[\#1a1a24\],
-    html.light-theme .bg-\[\#1a1d2a\],
-    html.light-theme .bg-\[\#1d1d29\],
-    html.light-theme .bg-\[\#1d1d2b\],
-    html.light-theme .bg-\[\#1f1f2c\],
-    html.light-theme .bg-\[\#1f1f2e\] {
-      background-color: #f8fafc !important;
-      border-color: #cbd5e1 !important;
-    }
-    /* Progress bar track clearly visible */
-    html.light-theme .bg-\[\#222230\] {
-      background-color: #e2e8f0 !important;
-      border-color: #cbd5e1 !important;
-    }
-    html.light-theme .bg-black\/35,
-    html.light-theme .bg-white\/\[0\.06\],
-    html.light-theme .bg-white\/5 {
-      background-color: #e2e8f0 !important;
-      border-color: #cbd5e1 !important;
-    }
-
-    /* Clean light-mode hover states (no dark flash!) */
-    html.light-theme button:hover:not(.bg-\[\#d8ff4f\]):not(.bg-rose-500):not(.bg-emerald-500):not(.bg-amber-400),
-    html.light-theme a.q-btn:hover {
-      background-color: #e2e8f0 !important;
-      color: #0f172a !important;
-      border-color: #64748b !important;
-    }
-
-    /* Dropzone in Light Theme */
-    html.light-theme #rmDropzone {
-      background-color: #f7fee7 !important;
-      border-color: #4d7c0f !important;
-      border-width: 2px !important;
-    }
-    html.light-theme #rmDropzone:hover {
-      background-color: #ecfccb !important;
-      border-color: #365314 !important;
-    }
-
-    /* High-Contrast Typography (WCAG AAA >= 7:1) */
-    html.light-theme .text-white,
-    html.light-theme .text-zinc-100,
-    html.light-theme .text-zinc-200 {
-      color: #0f172a !important;
-    }
-    html.light-theme .text-zinc-300,
-    html.light-theme .text-zinc-400,
-    html.light-theme .text-zinc-500 {
-      color: #334155 !important;
-    }
-
-    /* QithLab Lime Accents -> Deep Forest Green text on crisp lime/soft-lime backgrounds */
-    html.light-theme .text-\[\#d8ff4f\] {
-      color: #166534 !important;
-    }
-    html.light-theme .bg-\[\#d8ff4f\] {
-      background-color: #d8ff4f !important;
-      color: #0f172a !important;
-      border: 1.5px solid #4d7c0f !important;
-      box-shadow: 0 2px 8px rgba(77, 124, 15, 0.18) !important;
-    }
-    html.light-theme .bg-\[\#d8ff4f\]:hover {
-      background-color: #c8f235 !important;
-      color: #0f172a !important;
-    }
-    html.light-theme .bg-\[\#d8ff4f\]\/12,
-    html.light-theme .bg-\[\#d8ff4f\]\/15 {
-      background-color: #ecfccb !important;
+    html.light-theme .q-spectrum-bar { background: linear-gradient(90deg, #16a34a, #0284c7, #7c3aed, #ea580c, #16a34a); background-size: 260% 100%; }
+    html.light-theme .q-wordmark span { animation-name: qLetterSweepLight; }
+    html.light-theme .q-hero-accent { animation: none; color: #166534 !important; text-shadow: none !important; }
+    html.light-theme .q-brand-mark {
+      background: linear-gradient(135deg, #d8ff4f 0%, #bef264 100%) !important;
       border-color: #65a30d !important;
-      color: #166534 !important;
+      color: #0f172a !important;
+      box-shadow: 0 4px 12px rgba(77, 124, 15, 0.18) !important;
+      
     }
-    html.light-theme .border-l-\[\#d8ff4f\] {
-      border-left-color: #15803d !important;
-      border-left-width: 4px !important;
+    html.light-theme .q-live-dot { background-color: #16a34a !important; animation: qDotBlink 2.4s ease-in-out infinite; }
+    html.light-theme header { background-color: rgba(255, 255, 255, 0.94) !important; border-color: #cbd5e1 !important; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06); }
+    html.light-theme .bento-card { background: #ffffff; border: 1.5px solid #cbd5e1; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07); }
+    html.light-theme .bento-mini { background: #ffffff; border: 1.5px solid #cbd5e1; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05); }
+    html.light-theme .bento-mini:hover { border-color: #65a30d !important; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); }
+    html.light-theme .studio-input, html.light-theme select, html.light-theme input, html.light-theme textarea {
+      background-color: #ffffff !important; color: #0f172a !important; border: 1.5px solid #94a3b8 !important;
     }
-
-    /* Lavender Purple -> Deep Violet (#5b21b6) on soft violet tint */
-    html.light-theme .text-\[\#c7a7ff\] {
-      color: #5b21b6 !important;
+    html.light-theme .studio-input::placeholder, html.light-theme input::placeholder, html.light-theme textarea::placeholder { color: #475569 !important; opacity: 1; }
+    html.light-theme select.studio-input option { background-color: #ffffff; color: #0f172a; }
+    html.light-theme .studio-input:focus { border-color: #15803d !important; box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.18) !important; background-color: #ffffff !important; }
+    html.light-theme .bg-\[\#0a0a0d\], html.light-theme .bg-\[\#0d0d13\], html.light-theme .bg-\[\#0e0e14\], html.light-theme .bg-\[\#101016\], html.light-theme .bg-\[\#101017\], html.light-theme .bg-\[\#10121a\], html.light-theme .bg-\[\#101318\], html.light-theme .bg-\[\#111118\], html.light-theme .bg-\[\#14141b\], html.light-theme .bg-\[\#151520\], html.light-theme .bg-\[\#161621\], html.light-theme .bg-\[\#18181f\], html.light-theme .bg-\[\#1a1a24\], html.light-theme .bg-\[\#1a1d2a\], html.light-theme .bg-\[\#1d1d29\], html.light-theme .bg-\[\#1d1d2b\], html.light-theme .bg-\[\#1f1f2c\], html.light-theme .bg-\[\#1f1f2e\] {
+      background-color: #f8fafc !important; border-color: #cbd5e1 !important;
     }
-    html.light-theme .bg-\[\#c7a7ff\]\/10,
-    html.light-theme .bg-\[\#c7a7ff\]\/12,
-    html.light-theme .bg-\[\#c7a7ff\]\/15 {
-      background-color: #f3e8ff !important;
-      border-color: #9333ea !important;
-      color: #5b21b6 !important;
+    html.light-theme .bg-\[\#222230\] { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; }
+    html.light-theme .bg-black\/35, html.light-theme .bg-white\/\[0\.06\], html.light-theme .bg-white\/5 { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; }
+    html.light-theme button:hover:not(.bg-\[\#d8ff4f\]):not(.bg-rose-500):not(.bg-emerald-500):not(.bg-amber-400), html.light-theme a.q-btn:hover {
+      background-color: #e2e8f0 !important; color: #0f172a !important; border-color: #64748b !important;
     }
-
-    /* Sky Cyan -> Deep Ocean Blue (#075985) on soft sky tint */
-    html.light-theme .text-\[\#a8dcff\],
-    html.light-theme .text-sky-300 {
-      color: #075985 !important;
-    }
-    html.light-theme .bg-\[\#a8dcff\]\/12,
-    html.light-theme .bg-\[\#a8dcff\]\/15,
-    html.light-theme .bg-sky-500\/15 {
-      background-color: #e0f2fe !important;
-      border-color: #0284c7 !important;
-      color: #075985 !important;
-    }
-
-    /* Warm Peach / Amber -> Deep Burnt Orange (#9a3412) on soft warm tint */
-    html.light-theme .text-\[\#ffa575\],
-    html.light-theme .text-amber-200,
-    html.light-theme .text-amber-200\/90,
-    html.light-theme .text-amber-300,
-    html.light-theme .text-amber-300\/90 {
-      color: #9a3412 !important;
-    }
-    html.light-theme .bg-\[\#ffa575\]\/10,
-    html.light-theme .bg-amber-500\/15,
-    html.light-theme .bg-amber-500\/20 {
-      background-color: #ffedd5 !important;
-      border-color: #ea580c !important;
-      color: #9a3412 !important;
-    }
-    html.light-theme #btnRmRunOcr.bg-\[\#ffa575\] {
-      background-color: #ea580c !important;
-      color: #ffffff !important;
-    }
-    html.light-theme #rmDocSummaryStats .bg-\[\#ffa575\] {
-      background-color: #fed7aa !important;
-      border: 1.5px solid #ea580c !important;
-    }
-    html.light-theme #rmDocSummaryStats .bg-\[\#c7a7ff\] {
-      background-color: #e9d5ff !important;
-      border: 1.5px solid #9333ea !important;
-    }
-    html.light-theme #rmDocSummaryStats .bg-\[\#a8dcff\] {
-      background-color: #bae6fd !important;
-      border: 1.5px solid #0284c7 !important;
-    }
-
-    /* Emerald Success -> Deep Emerald (#065f46) on soft mint tint */
-    html.light-theme .text-emerald-300,
-    html.light-theme .text-emerald-300\/90,
-    html.light-theme .text-emerald-400 {
-      color: #065f46 !important;
-    }
-    html.light-theme .bg-emerald-500\/15,
-    html.light-theme .bg-emerald-500\/18,
-    html.light-theme .bg-emerald-500\/20 {
-      background-color: #d1fae5 !important;
-      border-color: #059669 !important;
-      color: #065f46 !important;
-    }
-
-    /* Rose Error / Missing -> Deep Crimson (#9f1239) on soft rose tint */
-    html.light-theme .text-rose-100,
-    html.light-theme .text-rose-200,
-    html.light-theme .text-rose-300,
-    html.light-theme .text-rose-300\/90,
-    html.light-theme .text-rose-400 {
-      color: #9f1239 !important;
-    }
-    html.light-theme .bg-rose-500\/10,
-    html.light-theme .bg-rose-500\/12,
-    html.light-theme .bg-rose-500\/15,
-    html.light-theme .bg-rose-500\/20 {
-      background-color: #ffe4e6 !important;
-      border-color: #e11d48 !important;
-      color: #9f1239 !important;
-    }
-
-    /* Solid Active Status Pills (Protect text contrast!) */
-    html.light-theme .bg-emerald-500 {
-      background-color: #059669 !important;
-      color: #ffffff !important;
-      border-color: #047857 !important;
-    }
-    html.light-theme .bg-amber-400 {
-      background-color: #d97706 !important;
-      color: #ffffff !important;
-      border-color: #b45309 !important;
-    }
-    html.light-theme .bg-rose-500 {
-      background-color: #dc2626 !important;
-      color: #ffffff !important;
-      border-color: #b91c1c !important;
-    }
-
-    /* Progress Bar Fills in Light Mode (Vibrant & Clear against #e2e8f0 track) */
+    html.light-theme #rmDropzone { background-color: #f7fee7 !important; border-color: #4d7c0f !important; border-width: 2px !important; }
+    html.light-theme #rmDropzone:hover { background-color: #ecfccb !important; border-color: #365314 !important; }
+    html.light-theme .text-white, html.light-theme .text-zinc-100, html.light-theme .text-zinc-200 { color: #0f172a !important; }
+    html.light-theme .text-zinc-300, html.light-theme .text-zinc-400, html.light-theme .text-zinc-500 { color: #334155 !important; }
+    html.light-theme .text-\[\#d8ff4f\] { color: #166534 !important; }
+    html.light-theme .bg-\[\#d8ff4f\] { background-color: #d8ff4f !important; color: #0f172a !important; border: 1.5px solid #4d7c0f !important; box-shadow: 0 2px 8px rgba(77, 124, 15, 0.18) !important; }
+    html.light-theme .bg-\[\#d8ff4f\]:hover { background-color: #c8f235 !important; color: #0f172a !important; }
+    html.light-theme .bg-\[\#d8ff4f\]\/12, html.light-theme .bg-\[\#d8ff4f\]\/15 { background-color: #ecfccb !important; border-color: #65a30d !important; color: #166534 !important; }
+    html.light-theme .border-l-\[\#d8ff4f\] { border-left-color: #15803d !important; border-left-width: 4px !important; }
+    html.light-theme .text-\[\#c7a7ff\] { color: #5b21b6 !important; }
+    html.light-theme .bg-\[\#c7a7ff\]\/10, html.light-theme .bg-\[\#c7a7ff\]\/12, html.light-theme .bg-\[\#c7a7ff\]\/15 { background-color: #f3e8ff !important; border-color: #9333ea !important; color: #5b21b6 !important; }
+    html.light-theme .text-\[\#a8dcff\], html.light-theme .text-sky-300 { color: #075985 !important; }
+    html.light-theme .bg-\[\#a8dcff\]\/12, html.light-theme .bg-\[\#a8dcff\]\/15, html.light-theme .bg-sky-500\/15 { background-color: #e0f2fe !important; border-color: #0284c7 !important; color: #075985 !important; }
+    html.light-theme .text-\[\#ffa575\], html.light-theme .text-amber-200, html.light-theme .text-amber-200\/90, html.light-theme .text-amber-300, html.light-theme .text-amber-300\/90 { color: #9a3412 !important; }
+    html.light-theme .bg-\[\#ffa575\]\/10, html.light-theme .bg-amber-500\/15, html.light-theme .bg-amber-500\/20 { background-color: #ffedd5 !important; border-color: #ea580c !important; color: #9a3412 !important; }
+    html.light-theme #btnRmRunOcr.bg-\[\#ffa575\] { background-color: #ea580c !important; color: #ffffff !important; }
+    html.light-theme #rmDocSummaryStats .bg-\[\#ffa575\] { background-color: #fed7aa !important; border: 1.5px solid #ea580c !important; }
+    html.light-theme #rmDocSummaryStats .bg-\[\#c7a7ff\] { background-color: #e9d5ff !important; border: 1.5px solid #9333ea !important; }
+    html.light-theme #rmDocSummaryStats .bg-\[\#a8dcff\] { background-color: #bae6fd !important; border: 1.5px solid #0284c7 !important; }
+    html.light-theme .text-emerald-300, html.light-theme .text-emerald-300\/90, html.light-theme .text-emerald-400 { color: #065f46 !important; }
+    html.light-theme .bg-emerald-500\/15, html.light-theme .bg-emerald-500\/18, html.light-theme .bg-emerald-500\/20 { background-color: #d1fae5 !important; border-color: #059669 !important; color: #065f46 !important; }
+    html.light-theme .text-rose-100, html.light-theme .text-rose-200, html.light-theme .text-rose-300, html.light-theme .text-rose-300\/90, html.light-theme .text-rose-400 { color: #9f1239 !important; }
+    html.light-theme .bg-rose-500\/10, html.light-theme .bg-rose-500\/12, html.light-theme .bg-rose-500\/15, html.light-theme .bg-rose-500\/20 { background-color: #ffe4e6 !important; border-color: #e11d48 !important; color: #9f1239 !important; }
+    html.light-theme .bg-emerald-500 { background-color: #059669 !important; color: #ffffff !important; border-color: #047857 !important; }
+    html.light-theme .bg-amber-400 { background-color: #d97706 !important; color: #ffffff !important; border-color: #b45309 !important; }
+    html.light-theme .bg-rose-500 { background-color: #dc2626 !important; color: #ffffff !important; border-color: #b91c1c !important; }
     html.light-theme .rm-bar-complete { background-color: #16a34a !important; }
     html.light-theme .rm-bar-incomplete { background-color: #d97706 !important; }
     html.light-theme .rm-bar-missing { background-color: #dc2626 !important; }
     html.light-theme .rm-bar-optional { background-color: #64748b !important; }
     html.light-theme .bg-emerald-400 { background-color: #16a34a !important; }
     html.light-theme .bg-rose-400 { background-color: #dc2626 !important; }
-
-    /* Optional Badge in Light Mode */
-    html.light-theme .bg-zinc-700\/40 {
-      background-color: #e2e8f0 !important;
-      border-color: #94a3b8 !important;
-      color: #334155 !important;
-    }
-
-    /* Borders & Dividers */
-    html.light-theme .border-white\/10,
-    html.light-theme .border-white\/5,
-    html.light-theme .border-white\/\[0\.06\],
-    html.light-theme .border-white\/\[0\.07\],
-    html.light-theme .border-\[\#222230\],
-    html.light-theme .border-\[\#242432\],
-    html.light-theme .border-\[\#242434\],
-    html.light-theme .border-\[\#262636\],
-    html.light-theme .border-\[\#2a2a3a\],
-    html.light-theme .border-\[\#2e2e3f\] {
-      border-color: #cbd5e1 !important;
-    }
-    html.light-theme .divide-\[\#1f1f2b\] > :not([hidden]) ~ :not([hidden]) {
-      border-color: #cbd5e1 !important;
-    }
-
-    /* Toast in Light Mode */
-    html.light-theme #rmToastHost > div {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-      border-color: #cbd5e1 !important;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
-    }
+    html.light-theme .bg-zinc-700\/40 { background-color: #e2e8f0 !important; border-color: #94a3b8 !important; color: #334155 !important; }
+    html.light-theme .border-white\/10, html.light-theme .border-white\/5, html.light-theme .border-white\/\[0\.06\], html.light-theme .border-white\/\[0\.07\], html.light-theme .border-\[\#222230\], html.light-theme .border-\[\#242432\], html.light-theme .border-\[\#242434\], html.light-theme .border-\[\#262636\], html.light-theme .border-\[\#2a2a3a\], html.light-theme .border-\[\#2e2e3f\] { border-color: #cbd5e1 !important; }
+    html.light-theme .divide-\[\#1f1f2b\] > :not([hidden]) ~ :not([hidden]) { border-color: #cbd5e1 !important; }
+    html.light-theme #rmToastHost > div { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important; }
   </style>
 </head>
 <body class="antialiased selection:bg-[#d8ff4f]/30 selection:text-[#d8ff4f]">
-  <!-- Ambient Animated Neon Glow Orbs (QithLab Signature) -->
-  <div class="q-orb-layer" aria-hidden="true">
-    <div class="q-orb q-orb-lime"></div>
-    <div class="q-orb q-orb-purple"></div>
-    <div class="q-orb q-orb-sky"></div>
-    <div class="q-orb q-orb-peach"></div>
-  </div>
   <canvas id="qConfettiCanvas" aria-hidden="true"></canvas>
 
-  <!-- QithLab Neo-Bento Top Bar -->
-  <header class="relative z-40 backdrop-blur-xl bg-[#0a0a0d]/85 border-b border-white/[0.07]">
+  <!-- QithLab Neo-Bento Header (Non-sticky so screen space stays maximized) -->
+  <header class="relative z-40 bg-[#0a0a0d]/95 border-b border-white/[0.07]">
     <div class="q-spectrum-bar"></div>
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="q-brand-mark w-10 h-10 rounded-2xl bg-[#14141c] border border-[#d8ff4f]/45 text-[#d8ff4f] flex items-center justify-center shadow-[0_0_20px_rgba(216,255,79,0.18)] shrink-0">
-          <i data-lucide="clipboard-check" class="w-5 h-5 stroke-[2.3]"></i>
+        <img src="./icon-192.png" alt="Logo QithLab RM" class="q-brand-mark w-10 h-10 rounded-xl object-contain shrink-0 shadow-[0_0_20px_rgba(216,255,79,0.18)]" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
+        <div class="hidden q-brand-mark w-10 h-10 rounded-xl bg-[#0a0a0d] border border-[#e8ff8a]/70 flex items-center justify-center shadow-[0_0_20px_rgba(216,255,79,0.18)] shrink-0">
+          <svg viewBox="0 0 64 64" class="w-7 h-7" aria-hidden="true">
+            <circle cx="30" cy="30" r="16" fill="none" stroke="#d8ff4f" stroke-width="6.5"/>
+            <path d="M40 40l10 10" stroke="#d8ff4f" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M23 30.5l5 5 10.5-10.5" fill="none" stroke="#a8dcff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
@@ -740,7 +288,6 @@
     </div>
   </header>
 
-  <!-- Neo-Bento Privacy & Capability Strip -->
   <section class="max-w-5xl mx-auto px-4 pt-5">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <div class="lg:col-span-8 bento-mini px-4 py-3.5 flex items-center gap-3 border-l-2 border-l-[#d8ff4f]">
@@ -767,7 +314,6 @@
     </div>
   </section>
 
-  <!-- Main RM Checker Workspace -->
   <main class="max-w-5xl mx-auto px-4 py-5">
     <section id="toolPanelRekamMedis" class="bento-card p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/[0.06]">
@@ -804,7 +350,6 @@
         </div>
       </div>
 
-      <!-- Collapsible Custom Facility Checklist Drawer -->
       <div id="rmCustomRulesPanel" class="hidden q-zoom-fade rounded-2xl bg-[#101017] border border-[#a8dcff]/30 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -833,7 +378,6 @@
         <div id="rmCustomRulesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Input & Preset Row -->
       <div id="rmInputPanelWrap" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 space-y-3">
           <div>
@@ -889,7 +433,6 @@
         </div>
       </div>
 
-      <!-- Batch Mode Rekapitulasi Table (appears when 2+ files uploaded) -->
       <div id="rmBatchArea" class="hidden q-zoom-fade rounded-2xl bg-[#101017] border border-[#d8ff4f]/25 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -900,15 +443,9 @@
             <p id="rmBatchMeta" class="text-[11px] text-zinc-400 mt-0.5"></p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button id="btnRmBatchPrev" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">
-              ← Sebelumnya
-            </button>
-            <button id="btnRmBatchMarkNext" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-2 rounded-xl bg-[#a8dcff] hover:brightness-105 text-[#0a0a0d]">
-              ✓ Tandai Dicek &amp; Lanjut →
-            </button>
-            <button id="btnRmBatchNext" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">
-              Berikutnya →
-            </button>
+            <button id="btnRmBatchPrev" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">← Sebelumnya</button>
+            <button id="btnRmBatchMarkNext" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-2 rounded-xl bg-[#a8dcff] hover:brightness-105 text-[#0a0a0d]">✓ Tandai Dicek &amp; Lanjut →</button>
+            <button id="btnRmBatchNext" type="button" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-2 rounded-xl bg-[#1a1a24] hover:bg-[#262636] text-zinc-200 border border-white/10">Berikutnya →</button>
             <button id="btnRmExportBatchCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3.5 py-2 rounded-xl bg-[#d8ff4f] hover:brightness-105 text-[#0a0a0d]">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               Unduh Rekap Batch (CSV)
@@ -933,26 +470,20 @@
         </div>
       </div>
 
-      <!-- PDF Visual Preview Strip (with per-page Berkas selector + Zoom/TTD Crop) -->
       <div id="rmPdfPreviewWrap" class="hidden q-zoom-fade rounded-2xl bg-[#101016] border border-[#242432] p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[11px] font-bold text-zinc-300">Pemetaan Halaman PDF → Jenis Berkas (Klik gambar untuk Zoom &amp; pilih kotak TTD tulis tangan)</span>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btnRmPreviewIssuesOnly" type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
-              Hanya Halaman Bermasalah
-            </button>
+            <button id="btnRmPreviewIssuesOnly" type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">Hanya Halaman Bermasalah</button>
             <span id="rmPdfPageInfo" class="text-[10px] font-mono-code text-zinc-500"></span>
           </div>
         </div>
         <div id="rmPdfPreviewStrip" class="flex gap-3 overflow-x-auto pb-1.5"></div>
       </div>
 
-      <!-- Analysis Results Container -->
       <div id="rmResultArea" class="hidden q-zoom-fade space-y-4 pt-3 border-t border-white/[0.06]">
-        <!-- Ringkasan Cepat 3 Detik Pasien + Ketepatan Waktu KLPCM -->
         <div id="rmQuickPatientStrip" class="hidden rounded-2xl bg-[#111118] border border-[#262636] p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
 
-        <!-- Cari Kata Cepat Lintas Semua Halaman PDF -->
         <div id="rmPageSearchWrap" class="rounded-2xl bg-[#111118] border border-[#262636] p-3 space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative flex-1 min-w-[200px]">
@@ -965,7 +496,6 @@
           <div id="rmPageSearchResults" class="hidden max-h-48 overflow-y-auto space-y-1.5 pt-1"></div>
         </div>
 
-        <!-- Catatan Cepat Per Pasien (Ikut ke Batch & Ekspor PDF/CSV) -->
         <div class="rounded-2xl bg-[#111118] border border-[#262636] p-3 flex flex-wrap items-center gap-2.5">
           <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#c7a7ff]/15 text-[#c7a7ff] border border-[#c7a7ff]/30 shrink-0">
             <i data-lucide="sticky-note" class="w-3 h-3"></i> Catatan Cepat
@@ -973,7 +503,6 @@
           <input id="rmQuickNoteInput" type="text" placeholder="Tulis catatan temuan pribadi untuk pasien ini (mis. Lab hal 12 buram, cek ulang kode I10) — otomatis ikut ekspor PDF/CSV..." class="studio-input flex-1 min-w-[220px] rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500" />
         </div>
 
-        <!-- Overall Score + Berkas Summary Counters -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
           <div class="lg:col-span-4 rounded-2xl bg-[#111118] border border-[#262636] p-4 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between gap-2">
@@ -989,13 +518,10 @@
             </div>
             <p id="rmSummaryLine" class="text-[11px] text-zinc-400 leading-snug"></p>
           </div>
-
           <div id="rmDocSummaryStats" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </div>
 
-        <!-- Split View Wrapper (Normal: 1 col | Split Active: PDF Left + Audit Right) -->
         <div id="rmSplitContainer" class="grid grid-cols-1 gap-4 items-start">
-          <!-- Sticky Left PDF Pane (Visible in Split View) -->
           <div id="rmSplitPdfPane" class="hidden lg:col-span-5 lg:sticky lg:top-4 rounded-2xl bg-[#111118] border border-[#a8dcff]/35 p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="rmSplitPageLabel" class="text-[11px] font-mono-code font-bold text-[#d8ff4f]">Hal 1</span>
@@ -1011,103 +537,78 @@
             </div>
           </div>
 
-          <!-- Right Audit Pane -->
           <div id="rmSplitAuditPane" class="space-y-4 min-w-0">
-        <!-- Peta Kelengkapan Berkas RM (Kotak Persentase Tersusun ke Bawah) -->
-        <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-[#d8ff4f]"></span>
-                Persentase Kelengkapan Per Berkas RM
-              </h3>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Langsung terlihat persentase tiap formulir dari atas ke bawah. Klik kotak berkas untuk fokus ke rincian itemnya.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button id="btnRmSplitView" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-[#a8dcff] border border-[#a8dcff]/30">
-                Layar Pisah (PDF | Cek)
-              </button>
-              <button id="btnRmSortIssues" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
-                Bermasalah di Atas
-              </button>
-              <button id="btnRmHideComplete" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
-                Sembunyikan 100%
-              </button>
-              <button id="btnRmToggleDocsLayout" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">
-                Mode: Ke Bawah
-              </button>
-              <button id="btnRmClearDocFocus" type="button" class="hidden text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] hover:bg-[#2a2a3c] text-[#d8ff4f] border border-[#d8ff4f]/35">
-                Tampilkan Semua Berkas
-              </button>
-            </div>
-          </div>
-          <div id="rmDocsGrid" class="flex flex-col gap-2.5"></div>
-        </div>
-
-        <!-- Anomali & Typo Logic Checker Alert Box -->
-        <div id="rmAnomalyBox" class="hidden q-zoom-fade rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2">
-          <div class="flex items-center gap-2">
-            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
-            <p class="text-xs font-extrabold text-rose-300">Peringatan Anomali &amp; Potensi Salah Ketik (Cek Logika)</p>
-          </div>
-          <ul id="rmAnomalyList" class="space-y-1 text-[11px] text-rose-100 list-disc pl-5"></ul>
-        </div>
-
-        <!-- Pemeriksaan TTD Tulis Tangan Visual (Tanpa TTE) -->
-        <div id="rmTtdInspectCard" class="hidden q-zoom-fade rounded-2xl bg-[#111118] border border-[#c7a7ff]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-start gap-3.5 min-w-0 flex-1">
-            <div id="rmTtdCropWrap" class="hidden shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white p-1 shadow">
-              <img id="rmTtdCropImg" alt="Potongan area TTD tulis tangan" class="h-20 w-auto max-w-[180px] object-contain block" />
-            </div>
-            <div class="space-y-1.5 min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Cek TTD Tulis Tangan</span>
-                <select id="rmTtdDocSelect" class="studio-input rounded-lg px-2 py-0.5 text-[11px] font-bold text-zinc-100"></select>
-                <span id="rmTtdStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERDETEKSI</span>
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-[#d8ff4f]"></span>
+                    Persentase Kelengkapan Per Berkas RM
+                  </h3>
+                  <p class="text-[11px] text-zinc-400 mt-0.5">Langsung terlihat persentase tiap formulir dari atas ke bawah. Klik kotak berkas untuk fokus ke rincian itemnya.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btnRmSplitView" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-[#a8dcff] border border-[#a8dcff]/30">Layar Pisah (PDF | Cek)</button>
+                  <button id="btnRmSortIssues" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">Bermasalah di Atas</button>
+                  <button id="btnRmHideComplete" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">Sembunyikan 100%</button>
+                  <button id="btnRmToggleDocsLayout" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10">Mode: Ke Bawah</button>
+                  <button id="btnRmClearDocFocus" type="button" class="hidden text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] hover:bg-[#2a2a3c] text-[#d8ff4f] border border-[#d8ff4f]/35">Tampilkan Semua Berkas</button>
+                </div>
               </div>
-              <p id="rmTtdDetailText" class="text-xs text-zinc-200 leading-relaxed"></p>
-              <p id="rmTtdMetricText" class="text-[10px] font-mono-code text-zinc-400"></p>
+              <div id="rmDocsGrid" class="flex flex-col gap-2.5"></div>
             </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button id="btnRmOpenTtdPicker" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2c2c3e] text-[#a8dcff] border border-[#a8dcff]/30">
-              Pilih Area TTD
-            </button>
-            <button id="btnRmConfirmTtdYes" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-500/35">
-              Konfirmasi TTD Ada
-            </button>
-            <button id="btnRmConfirmTtdNo" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/35">
-              Belum TTD
-            </button>
-          </div>
-        </div>
 
-        <!-- Filter & Export Toolbar -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-1.5" id="rmFilterGroup">
-            <button type="button" data-rm-filter="all" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]">Semua Berkas</button>
-            <button type="button" data-rm-filter="issue" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Tidak Lengkap / Tidak Ada</button>
-            <button type="button" data-rm-filter="complete" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Lengkap</button>
-            <span id="rmActiveDocBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#a8dcff]/15 text-[#a8dcff] border border-[#a8dcff]/30"></span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnRmCopyReport" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#c7a7ff]/15 hover:bg-[#c7a7ff] text-[#c7a7ff] hover:text-[#0a0a0d] border border-[#c7a7ff]/30">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              Salin Ringkasan
-            </button>
-            <button id="btnRmExportPdf" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-emerald-500/18 hover:bg-emerald-400 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-400/35">
-              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-              Simpan Laporan PDF
-            </button>
-            <button id="btnRmExportCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1f1f2c] hover:bg-[#2a2a3c] text-zinc-100 border border-white/10">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-[#d8ff4f]"></i>
-              Unduh Laporan CSV
-            </button>
-          </div>
-        </div>
+            <div id="rmAnomalyBox" class="hidden q-zoom-fade rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+                <p class="text-xs font-extrabold text-rose-300">Peringatan Anomali &amp; Potensi Salah Ketik (Cek Logika)</p>
+              </div>
+              <ul id="rmAnomalyList" class="space-y-1 text-[11px] text-rose-100 list-disc pl-5"></ul>
+            </div>
 
-        <!-- Detailed Per-Berkas Audit Sections -->
-        <div id="rmChecklistContainer" class="space-y-3"></div>
+            <div id="rmTtdInspectCard" class="hidden q-zoom-fade rounded-2xl bg-[#111118] border border-[#c7a7ff]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <div id="rmTtdCropWrap" class="hidden shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white p-1 shadow">
+                  <img id="rmTtdCropImg" alt="Potongan area TTD tulis tangan" class="h-20 w-auto max-w-[180px] object-contain block" />
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Cek TTD Tulis Tangan</span>
+                    <select id="rmTtdDocSelect" class="studio-input rounded-lg px-2 py-0.5 text-[11px] font-bold text-zinc-100"></select>
+                    <span id="rmTtdStatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TERDETEKSI</span>
+                  </div>
+                  <p id="rmTtdDetailText" class="text-xs text-zinc-200 leading-relaxed"></p>
+                  <p id="rmTtdMetricText" class="text-[10px] font-mono-code text-zinc-400"></p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button id="btnRmOpenTtdPicker" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1f1f2c] hover:bg-[#2c2c3e] text-[#a8dcff] border border-[#a8dcff]/30">Pilih Area TTD</button>
+                <button id="btnRmConfirmTtdYes" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-500/35">Konfirmasi TTD Ada</button>
+                <button id="btnRmConfirmTtdNo" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/35">Belum TTD</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-1.5" id="rmFilterGroup">
+                <button type="button" data-rm-filter="all" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]">Semua Berkas</button>
+                <button type="button" data-rm-filter="issue" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Tidak Lengkap / Tidak Ada</button>
+                <button type="button" data-rm-filter="complete" class="rm-filter-btn text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1d1d29] text-zinc-300 hover:text-white border border-[#2e2e3f]">Lengkap</button>
+                <span id="rmActiveDocBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#a8dcff]/15 text-[#a8dcff] border border-[#a8dcff]/30"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnRmCopyReport" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#c7a7ff]/15 hover:bg-[#c7a7ff] text-[#c7a7ff] hover:text-[#0a0a0d] border border-[#c7a7ff]/30">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Ringkasan
+                </button>
+                <button id="btnRmExportPdf" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-emerald-500/18 hover:bg-emerald-400 text-emerald-300 hover:text-[#0a0a0d] border border-emerald-400/35">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Simpan Laporan PDF
+                </button>
+                <button id="btnRmExportCsv" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3.5 py-2 rounded-xl bg-[#1f1f2c] hover:bg-[#2a2a3c] text-zinc-100 border border-white/10">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-[#d8ff4f]"></i> Unduh Laporan CSV
+                </button>
+              </div>
+            </div>
+
+            <div id="rmChecklistContainer" class="space-y-3"></div>
           </div>
         </div>
 
@@ -1118,7 +619,6 @@
     </section>
   </main>
 
-  <!-- QithLab Footer -->
   <footer class="max-w-5xl mx-auto px-4 pb-8 pt-3">
     <div class="border-t border-white/[0.06] pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
       <div class="flex items-center gap-2">
@@ -1130,8 +630,7 @@
     </div>
   </footer>
 
-  <!-- Zoom & Manual TTD Area Picker Modal (Zoom-Fade) -->
-  <div id="rmPdfZoomModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+  <div id="rmPdfZoomModal" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-4">
     <div class="q-zoom-fade bento-card w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2.5">
         <div class="min-w-0 flex-1">
@@ -1154,8 +653,7 @@
     </div>
   </div>
 
-  <!-- Copy Fallback Text Modal -->
-  <div id="rmTextModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+  <div id="rmTextModal" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-4">
     <div class="q-zoom-fade bento-card w-full max-w-2xl p-5 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <h3 id="rmTextModalTitle" class="text-sm font-extrabold text-white">Ringkasan</h3>
@@ -1171,12 +669,10 @@
   <div id="rmToastHost"></div>
 
   <script>
-    // Fix PDF.js worker path
     if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
     }
 
-    // QithLab Neo-Bento Toast Helper
     function showToast(msg, type) {
       const host = document.getElementById('rmToastHost');
       if (!host) return;
@@ -1186,7 +682,7 @@
         : type === 'success'
           ? 'border-l-[#d8ff4f] border-[#d8ff4f]/35 bg-[#141714]/95 text-zinc-100'
           : 'border-l-[#a8dcff] border-[#a8dcff]/35 bg-[#14161e]/95 text-zinc-100';
-      el.className = 'q-zoom-fade px-4 py-2.5 rounded-xl border border-l-4 text-xs font-semibold shadow-2xl max-w-sm backdrop-blur-md ' + accent;
+      el.className = 'q-zoom-fade px-4 py-2.5 rounded-xl border border-l-4 text-xs font-semibold shadow-xl max-w-sm ' + accent;
       el.textContent = String(msg || '');
       host.appendChild(el);
       setTimeout(() => {
@@ -1197,7 +693,6 @@
       }, 3200);
     }
 
-    // Safe Clipboard Copy with execCommand Fallback
     async function copyTextSafe(text) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1216,12 +711,9 @@
         const ok = document.execCommand('copy');
         ta.remove();
         return !!ok;
-      } catch (_) {
-        return false;
-      }
+      } catch (_) { return false; }
     }
 
-    // Fallback Text Modal
     function openTextModal(title, text) {
       const modal = document.getElementById('rmTextModal');
       const titleEl = document.getElementById('rmTextModalTitle');
@@ -1238,39 +730,19 @@
       const btnClose = document.getElementById('btnRmCloseTextModal');
       const btnSelect = document.getElementById('btnRmSelectAllTextModal');
       const bodyEl = document.getElementById('rmTextModalBody');
-      const close = () => {
-        if (!modal) return;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
+      const close = () => { if (!modal) return; modal.classList.add('hidden'); modal.classList.remove('flex'); };
       if (btnClose) btnClose.addEventListener('click', close);
       if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
       if (btnSelect && bodyEl) {
         btnSelect.addEventListener('click', () => {
-          bodyEl.focus();
-          bodyEl.select();
+          bodyEl.focus(); bodyEl.select();
           try { document.execCommand('copy'); showToast('Teks berhasil disalin.', 'success'); } catch (_) {}
         });
       }
     })();
 
-    // QithLab Signature Neon Touch Ripple (Zero SFX)
-    document.addEventListener('pointerdown', (e) => {
-      const target = e.target.closest('button, .q-btn');
-      if (!target || target.disabled) return;
-      const rect = target.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height) * 0.75;
-      const dot = document.createElement('span');
-      dot.className = 'q-ripple-dot';
-      dot.style.width = size + 'px';
-      dot.style.height = size + 'px';
-      dot.style.left = (e.clientX - rect.left) + 'px';
-      dot.style.top = (e.clientY - rect.top) + 'px';
-      target.appendChild(dot);
-      setTimeout(() => dot.remove(), 500);
-    });
 
-    // Built-in 100% Offline QithLab Neon Confetti Burst (when bundle reaches 100% complete)
+
     let __qConfettiRaf = null;
     function fireQithLabConfetti() {
       const canvas = document.getElementById('qConfettiCanvas');
@@ -1296,51 +768,24 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         let alive = 0;
         for (const p of parts) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.24;
-          p.vx *= 0.99;
-          p.rot += p.vrot;
-          p.life -= 0.013;
+          p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.013;
           if (p.life <= 0) continue;
           alive++;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-          ctx.restore();
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
         }
-        if (alive > 0) {
-          __qConfettiRaf = requestAnimationFrame(step);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          __qConfettiRaf = null;
-        }
+        if (alive > 0) __qConfettiRaf = requestAnimationFrame(step);
+        else { ctx.clearRect(0, 0, canvas.width, canvas.height); __qConfettiRaf = null; }
       };
       __qConfettiRaf = requestAnimationFrame(step);
     }
 
-    // Drag-and-Drop PDF Upload Support on Dropzone
     (function initDropzone() {
       const dz = document.getElementById('rmDropzone');
       const input = document.getElementById('rmFileInput');
       if (!dz || !input) return;
-      ['dragenter', 'dragover'].forEach((ev) => {
-        dz.addEventListener(ev, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dz.classList.add('rm-dropzone-active');
-        });
-      });
-      ['dragleave', 'drop'].forEach((ev) => {
-        dz.addEventListener(ev, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dz.classList.remove('rm-dropzone-active');
-        });
-      });
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.add('rm-dropzone-active'); }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.remove('rm-dropzone-active'); }));
       dz.addEventListener('drop', (e) => {
         const files = e.dataTransfer && e.dataTransfer.files;
         if (!files || !files.length) return;
@@ -1349,13 +794,10 @@
           Array.from(files).forEach((f) => dt.items.add(f));
           input.files = dt.files;
           input.dispatchEvent(new Event('change', { bubbles: true }));
-        } catch (_) {
-          showToast('Klik kotak unggah untuk memilih file PDF.', 'info');
-        }
+        } catch (_) { showToast('Klik kotak unggah untuk memilih file PDF.', 'info'); }
       });
     })();
 
-    // Theme toggle (Dark / Light Neo-Bento)
     (function initTheme() {
       const btn = document.getElementById('btnThemeToggle');
       const lbl = document.getElementById('themeToggleLabel');
@@ -1366,9 +808,7 @@
         const iconEl = document.getElementById('themeToggleIcon');
         if (iconEl) {
           iconEl.setAttribute('data-lucide', isLight ? 'moon' : 'sun');
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
-          }
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
         }
       };
       try { apply(localStorage.getItem('qithlab_rm_theme') || 'dark'); } catch (_) {}
@@ -1379,7 +819,6 @@
       });
     })();
 
-    // PWA Install & Service Worker
     (function initPwa() {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1387,23 +826,17 @@
       let deferredPrompt = null;
       const btn = document.getElementById('btnInstallPwa');
       window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
+        e.preventDefault(); deferredPrompt = e;
         if (btn) { btn.classList.remove('hidden'); btn.classList.add('inline-flex'); }
       });
       if (btn) btn.addEventListener('click', async () => {
         if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        deferredPrompt = null;
-        btn.classList.add('hidden');
+        deferredPrompt.prompt(); await deferredPrompt.userChoice;
+        deferredPrompt = null; btn.classList.add('hidden');
       });
     })();
 
-    // Render Lucide icons
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
 
       // =========================================================
       // TOOL 15: CEK KELENGKAPAN BERKAS REKAM MEDIS (PER FORMULIR — 100% LOKAL)
@@ -1423,7 +856,6 @@
         const btnToggleInputPanel = document.getElementById('btnRmToggleInputPanel');
         const btnReset = document.getElementById('btnRmReset');
         let rmInputCollapsed = false;
-
         function setInputPanelCollapsed(collapsed) {
           rmInputCollapsed = !!collapsed;
           if (inputPanelWrapEl) inputPanelWrapEl.classList.toggle('hidden', rmInputCollapsed);
@@ -1432,9 +864,7 @@
             btnToggleInputPanel.textContent = rmInputCollapsed ? '▼ Buka Input' : '▲ Lipat Input';
           }
         }
-        if (btnToggleInputPanel) {
-          btnToggleInputPanel.addEventListener('click', () => setInputPanelCollapsed(!rmInputCollapsed));
-        }
+        if (btnToggleInputPanel) btnToggleInputPanel.addEventListener('click', () => setInputPanelCollapsed(!rmInputCollapsed));
         const btnAnalyze = document.getElementById('btnRmAnalyze');
         const pdfPreviewWrap = document.getElementById('rmPdfPreviewWrap');
         const pdfPreviewStrip = document.getElementById('rmPdfPreviewStrip');
@@ -1445,14 +875,13 @@
         const scoreRatioEl = document.getElementById('rmScoreRatio');
         const scoreBarEl = document.getElementById('rmScoreBar');
         const summaryLineEl = document.getElementById('rmSummaryLine');
+        const docSummaryStatsEl = document.getElementById('rmDocSummaryStats');
         const quickPatientStripEl = document.getElementById('rmQuickPatientStrip');
         const pageSearchInputEl = document.getElementById('rmPageSearchInput');
         const btnClearPageSearch = document.getElementById('btnRmClearPageSearch');
         const pageSearchMetaEl = document.getElementById('rmPageSearchMeta');
         const pageSearchResultsEl = document.getElementById('rmPageSearchResults');
-        const docSummaryStatsEl = document.getElementById('rmDocSummaryStats');
-        const docsGridEl = document.getElementById('rmDocsGrid');
-        const btnPreviewIssuesOnly = document.getElementById('btnRmPreviewIssuesOnly');
+        const previewIssuesBtn = document.getElementById('btnRmPreviewIssuesOnly');
         const quickNoteInputEl = document.getElementById('rmQuickNoteInput');
         const btnSplitView = document.getElementById('btnRmSplitView');
         const splitContainerEl = document.getElementById('rmSplitContainer');
@@ -1464,18 +893,19 @@
         const btnSplitNext = document.getElementById('btnRmSplitNext');
         const btnSplitRotate = document.getElementById('btnRmSplitRotate');
         const btnSplitClose = document.getElementById('btnRmSplitClose');
+        const docsGridEl = document.getElementById('rmDocsGrid');
         const btnSortIssues = document.getElementById('btnRmSortIssues');
         const btnHideComplete = document.getElementById('btnRmHideComplete');
         const btnToggleDocsLayout = document.getElementById('btnRmToggleDocsLayout');
-        const btnClearDocFocus = document.getElementById('btnRmClearDocFocus');
-        let rmDocsLayoutMode = 'stack'; // 'stack' (ke bawah) | 'grid'
+        let rmDocsLayoutMode = 'stack';
         let rmSortIssuesFirst = false;
         let rmHideCompleteDocs = false;
         let rmPreviewIssuesOnly = false;
         let rmSplitViewActive = false;
         let rmSplitPageNum = 1;
-        let rmPageRotations = {}; // { [pageNum]: 0|90|180|270 }
+        let rmPageRotations = {};
         let rmCurrentNote = '';
+        const btnClearDocFocus = document.getElementById('btnRmClearDocFocus');
         const activeDocBadge = document.getElementById('rmActiveDocBadge');
         const checklistEl = document.getElementById('rmChecklistContainer');
         const btnCopyReport = document.getElementById('btnRmCopyReport');
@@ -2313,31 +1743,20 @@
           const warnings = [];
           const totalChars = (pages || []).reduce((acc, p) => acc + (p.text || '').replace(/\s+/g, '').length, 0);
           const isLikelyScan = (pages || []).length > 0 && totalChars < 30 * pages.length;
-
-          // Blank pages (only when PDF actually has text layer)
           if (!isLikelyScan && (pages || []).length > 1) {
             const blanks = pages.filter((p) => (p.text || '').replace(/\s+/g, '').length <= 5).map((p) => p.pageNum);
-            if (blanks.length) {
-              warnings.push(`Halaman kosong terdeteksi (Hal ${blanks.join(', ')}) — kemungkinan balik kertas ikut ter-scan.`);
-            }
+            if (blanks.length) warnings.push(`Halaman kosong terdeteksi (Hal ${blanks.join(', ')}) — kemungkinan balik kertas ikut ter-scan.`);
           }
-
-          // Duplicate pages (normalized text fingerprint)
           const seen = new Map();
           const dupPairs = [];
           (pages || []).forEach((p) => {
             const norm = (p.text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
             if (norm.length < 50) return;
             const key = norm.slice(0, 180) + '|' + norm.slice(-80) + '|' + Math.round(norm.length / 20);
-            if (seen.has(key)) {
-              dupPairs.push(`Hal ${seen.get(key)} & ${p.pageNum}`);
-            } else {
-              seen.set(key, p.pageNum);
-            }
+            if (seen.has(key)) dupPairs.push(`Hal ${seen.get(key)} & ${p.pageNum}`);
+            else seen.set(key, p.pageNum);
           });
-          if (dupPairs.length) {
-            warnings.push(`Halaman duplikat / scan ganda terdeteksi (${dupPairs.slice(0, 4).join(', ')}).`);
-          }
+          if (dupPairs.length) warnings.push(`Halaman duplikat / scan ganda terdeteksi (${dupPairs.slice(0, 4).join(', ')}).`);
           return warnings;
         }
 
@@ -2353,13 +1772,15 @@
             }
             return '';
           };
-          const noRm = pickVal(/\b(?:no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)\b/i);
-          const nama = pickVal(/\b(?:nama\s*pasien|nama\s*lengkap)\b/i) || pickVal(/\bnama\b/i);
-          const tglIn = pickVal(/\b(?:tanggal\s*masuk|tgl\.?\s*masuk|mrs)\b/i);
-          const tglOut = pickVal(/\b(?:tanggal\s*keluar|tgl\.?\s*keluar|tanggal\s*pulang|tgl\.?\s*pulang|krs)\b/i);
-          const diag = pickVal(/\b(?:diagnosis\s*utama|diagnosa\s*utama|diagnosis\s*akhir|diagnosis\s*kerja|diagnosis|diagnosa)\b/i);
-          const dpjp = pickVal(/\b(?:dpjp|dokter\s*penanggung\s*jawab|dokter\s*pemeriksa)\b/i);
-          return { noRm, nama, tglIn, tglOut, diag, dpjp, totalPages: (pages || []).length };
+          return {
+            noRm: pickVal(/\b(?:no\.?\s*rm|nomor\s*rekam\s*medis|no\.?\s*rekam\s*medis|norm|mrn)\b/i),
+            nama: pickVal(/\b(?:nama\s*pasien|nama\s*lengkap)\b/i) || pickVal(/\bnama\b/i),
+            tglIn: pickVal(/\b(?:tanggal\s*masuk|tgl\.?\s*masuk|mrs)\b/i),
+            tglOut: pickVal(/\b(?:tanggal\s*keluar|tgl\.?\s*keluar|tanggal\s*pulang|tgl\.?\s*pulang|krs)\b/i),
+            diag: pickVal(/\b(?:diagnosis\s*utama|diagnosa\s*utama|diagnosis\s*akhir|diagnosis\s*kerja|diagnosis|diagnosa)\b/i),
+            dpjp: pickVal(/\b(?:dpjp|dokter\s*penanggung\s*jawab|dokter\s*pemeriksa)\b/i),
+            totalPages: (pages || []).length
+          };
         }
 
         function parseDateTimeIndo(str) {
@@ -2401,9 +1822,7 @@
           const limitHours = pkgKey === 'igd' ? 2 : 24;
           const onTime = safeHours <= limitHours;
           return {
-            hours: safeHours,
-            limitHours,
-            onTime,
+            hours: safeHours, limitHours, onTime,
             label: `KLPCM: ${safeHours.toFixed(1)} jam (${onTime ? '≤' : '>'} ${limitHours} jam · ${onTime ? 'Tepat Waktu' : 'Lewat Batas'})`
           };
         }
@@ -2480,12 +1899,9 @@
           const anomalies = detectAnomalies(fullRaw);
           const mixedRmWarn = detectMixedPatientRm(pages);
           if (mixedRmWarn) anomalies.unshift(mixedRmWarn);
-          const dupBlankWarns = detectDuplicateAndBlankPages(pages);
-          dupBlankWarns.forEach((w) => anomalies.push(w));
+          detectDuplicateAndBlankPages(pages).forEach((w) => anomalies.push(w));
           const klpcm = computeKlcmTimeliness(pages, pkgKey);
-          if (klpcm && !klpcm.onTime) {
-            anomalies.push(`Ketepatan Waktu KLPCM: selisih Jam Masuk ke Asesmen Awal terhitung ${klpcm.hours.toFixed(1)} jam (melewati standar ${klpcm.limitHours} jam).`);
-          }
+          if (klpcm && !klpcm.onTime) anomalies.push(`Ketepatan Waktu KLPCM: selisih Jam Masuk ke Asesmen Awal terhitung ${klpcm.hours.toFixed(1)} jam (melewati standar ${klpcm.limitHours} jam).`);
           return { evaluations, anomalies };
         }
 
@@ -2693,7 +2109,6 @@
             renderBatchTable();
           }
 
-          // Render Ringkasan Cepat 3 Detik Pasien
           if (quickPatientStripEl) {
             const pInfo = extractQuickPatientInfo(rmCurrentPages);
             const hasAny = pInfo.noRm || pInfo.nama || pInfo.diag || pInfo.dpjp;
@@ -2726,17 +2141,11 @@
             }
           }
 
-          // Render Kotak Persentase Kelengkapan Per Berkas (Tersusun ke Bawah secara default)
           if (docsGridEl) {
             const isStack = rmDocsLayoutMode === 'stack';
-            docsGridEl.className = isStack
-              ? 'flex flex-col gap-2.5'
-              : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5';
-
+            docsGridEl.className = isStack ? 'flex flex-col gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5';
             let displayDocs = [...rmDocEvaluations];
-            if (rmHideCompleteDocs) {
-              displayDocs = displayDocs.filter((d) => d.docStatus !== 'complete' && d.docStatus !== 'optional_absent');
-            }
+            if (rmHideCompleteDocs) displayDocs = displayDocs.filter((d) => d.docStatus !== 'complete' && d.docStatus !== 'optional_absent');
             if (rmSortIssuesFirst) {
               const rank = { missing_doc: 0, incomplete: 1, complete: 2, optional_absent: 3 };
               displayDocs.sort((a, b) => (rank[a.docStatus] ?? 9) - (rank[b.docStatus] ?? 9));
@@ -2755,28 +2164,13 @@
               const docPct = doc.found && doc.totalItems ? Math.round((doc.completeItems / doc.totalItems) * 100) : 0;
               const missingItems = doc.found ? doc.items.filter((i) => i.status !== 'complete') : [];
               const firstPage = doc.pageNums && doc.pageNums.length ? doc.pageNums[0] : null;
-              const ttdLabel = !doc.needsTtd
-                ? 'Tanpa TTD wajib'
-                : !doc.found
-                  ? 'TTD: —'
-                  : doc.ttdStatus === 'complete'
-                    ? 'TTD Tulis: Ada'
-                    : doc.ttdStatus === 'review'
-                      ? 'TTD Tulis: Perlu Cek'
-                      : 'TTD Tulis: Belum Ada';
+              const ttdLabel = !doc.needsTtd ? 'Tanpa TTD wajib' : !doc.found ? 'TTD: —' : doc.ttdStatus === 'complete' ? 'TTD Tulis: Ada' : doc.ttdStatus === 'review' ? 'TTD Tulis: Perlu Cek' : 'TTD Tulis: Belum Ada';
               const ttdCls = doc.ttdStatus === 'complete' ? 'text-emerald-300' : (doc.ttdStatus === 'review' ? 'text-amber-300' : (doc.needsTtd && doc.found ? 'text-rose-300' : 'text-zinc-500'));
-
               const missingSummaryHtml = !doc.found
-                ? (doc.isRequired
-                    ? '<span class="text-[11px] text-rose-300/90">Formulir wajib ini belum ditemukan di dalam PDF.</span>'
-                    : '<span class="text-[11px] text-zinc-500">Formulir opsional (tidak ada di bundel ini).</span>')
+                ? (doc.isRequired ? '<span class="text-[11px] text-rose-300/90">Formulir wajib ini belum ditemukan di dalam PDF.</span>' : '<span class="text-[11px] text-zinc-500">Formulir opsional (tidak ada di bundel ini).</span>')
                 : missingItems.length === 0
                   ? '<span class="text-[11px] text-emerald-300/90">Semua elemen wajib pada berkas ini sudah terisi lengkap.</span>'
-                  : `<div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">Belum lengkap:</span>
-                      ${missingItems.slice(0, 4).map((m) => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/12 text-rose-200 border border-rose-500/25">${escapeHtmlSafe(m.label)}</span>`).join('')}
-                      ${missingItems.length > 4 ? `<span class="text-[10px] font-mono-code text-zinc-400">+${missingItems.length - 4} lainnya</span>` : ''}
-                    </div>`;
+                  : `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-bold uppercase tracking-wider text-amber-300/90">Belum lengkap:</span>${missingItems.slice(0, 4).map((m) => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-500/12 text-rose-200 border border-rose-500/25">${escapeHtmlSafe(m.label)}</span>`).join('')}${missingItems.length > 4 ? `<span class="text-[10px] font-mono-code text-zinc-400">+${missingItems.length - 4} lainnya</span>` : ''}</div>`;
 
               if (isStack) {
                 return `
@@ -2795,28 +2189,20 @@
                         </div>
                         <div class="pt-0.5">${missingSummaryHtml}</div>
                       </div>
-
                       <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 sm:pl-4 sm:border-l sm:border-white/[0.06]">
                         <div class="text-left sm:text-right">
                           <div class="text-2xl sm:text-3xl font-black font-mono-code leading-none tracking-tight ${st.pctCls}">${doc.docStatus === 'optional_absent' ? '—' : `${docPct}%`}</div>
                           <div class="text-[10px] font-mono-code text-zinc-400 mt-1">${doc.found ? `${doc.completeItems}/${doc.totalItems} item` : (doc.isRequired ? '0 item' : 'Opsional')}</div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                          ${firstPage && rmActivePdfDoc
-                            ? `<button type="button" data-jump-page="${doc.docId}:${firstPage}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1d1d2b] hover:bg-[#d8ff4f] text-[#a8dcff] hover:text-[#0a0a0d] border border-[#a8dcff]/30 transition">Buka Hal ${firstPage}</button>`
-                            : ''
-                          }
-                          ${doc.docStatus === 'optional_absent'
-                            ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>`
-                            : ''
-                          }
+                          ${firstPage && rmActivePdfDoc ? `<button type="button" data-jump-page="${doc.docId}:${firstPage}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1d1d2b] hover:bg-[#d8ff4f] text-[#a8dcff] hover:text-[#0a0a0d] border border-[#a8dcff]/30 transition">Buka Hal ${firstPage}</button>` : ''}
+                          ${doc.docStatus === 'optional_absent' ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>` : ''}
                         </div>
                       </div>
                     </div>
                   </div>
                 `;
               }
-
               return `
                 <div data-doc-card="${doc.docId}" style="animation-delay:${Math.min(docIdx * 45, 360)}ms" class="q-stagger-card cursor-pointer rounded-2xl bg-[#111118] border ${isFocused ? 'border-[#d8ff4f] ring-1 ring-[#d8ff4f]/50' : st.cardBorder} hover:border-white/30 p-3.5 flex flex-col justify-between gap-2.5 transition">
                   <div class="flex items-start justify-between gap-2">
@@ -2834,10 +2220,7 @@
                   </div>
                   <div class="flex items-center justify-between gap-2 text-[10px]">
                     <span class="font-semibold ${ttdCls}">${ttdLabel}</span>
-                    ${doc.docStatus === 'optional_absent'
-                      ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>`
-                      : `<span class="font-mono-code text-zinc-400">${doc.found ? `${doc.completeItems}/${doc.totalItems} item` : 'Belum di PDF'}</span>`
-                    }
+                    ${doc.docStatus === 'optional_absent' ? `<button type="button" data-mark-required="${doc.docId}" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#1f1f2e] hover:bg-[#d8ff4f] text-zinc-300 hover:text-[#0a0a0d] border border-white/10 transition">Tandai Wajib</button>` : `<span class="font-mono-code text-zinc-400">${doc.found ? `${doc.completeItems}/${doc.totalItems} item` : 'Belum di PDF'}</span>`}
                   </div>
                 </div>
               `;
@@ -2848,14 +2231,10 @@
                 if (e.target.closest('[data-mark-required]') || e.target.closest('[data-jump-page]')) return;
                 const docId = card.getAttribute('data-doc-card');
                 rmFocusedDocId = (rmFocusedDocId === docId) ? null : docId;
-                if (rmFocusedDocId && rmDocSigMap[rmFocusedDocId]) {
-                  rmActiveTtdDocId = rmFocusedDocId;
-                  renderTtdInspectCard();
-                }
+                if (rmFocusedDocId && rmDocSigMap[rmFocusedDocId]) { rmActiveTtdDocId = rmFocusedDocId; renderTtdInspectCard(); }
                 renderRmResults();
               });
             });
-
             docsGridEl.querySelectorAll('[data-jump-page]').forEach((btn) => {
               btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -2864,7 +2243,6 @@
                 openPdfZoomModal(Number(pgStr) || 1);
               });
             });
-
             docsGridEl.querySelectorAll('[data-mark-required]').forEach((btn) => {
               btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -3056,14 +2434,7 @@
                 if (matchedLines.length >= 2) break;
               }
             }
-            if (matchedLines.length) {
-              hits.push({
-                pageNum: pg.pageNum,
-                docId: pg.docType,
-                docName: (RM_DOC_MAP[pg.docType] || {}).shortName || 'Lainnya',
-                snippets: matchedLines
-              });
-            }
+            if (matchedLines.length) hits.push({ pageNum: pg.pageNum, docId: pg.docType, docName: (RM_DOC_MAP[pg.docType] || {}).shortName || 'Lainnya', snippets: matchedLines });
           });
           pageSearchMetaEl.textContent = `${hits.length} halaman cocok`;
           pageSearchResultsEl.classList.remove('hidden');
@@ -3085,77 +2456,48 @@
               </button>
             </div>
           `).join('');
-
           pageSearchResultsEl.querySelectorAll('[data-search-jump]').forEach((b) => {
             b.addEventListener('click', () => {
               const [dId, pgStr] = (b.getAttribute('data-search-jump') || '').split(':');
-              if (rmActivePdfDoc) {
-                rmZoomTargetDocId = dId;
-                openPdfZoomModal(Number(pgStr) || 1);
-              } else if (dId && RM_DOC_MAP[dId]) {
-                rmFocusedDocId = dId;
-                renderRmResults();
-              }
+              if (rmActivePdfDoc) { rmZoomTargetDocId = dId; openPdfZoomModal(Number(pgStr) || 1); }
+              else if (dId && RM_DOC_MAP[dId]) { rmFocusedDocId = dId; renderRmResults(); }
             });
           });
         }
-
-        if (pageSearchInputEl) pageSearchInputEl.addEventListener('input', renderPageSearchResults);
         function applyPreviewIssueFilter() {
           if (!pdfPreviewStrip) return;
-          const issueDocSet = new Set(
-            rmDocEvaluations
-              .filter((d) => d.docStatus === 'incomplete' || d.docStatus === 'missing_doc')
-              .map((d) => d.docId)
-          );
+          const issueDocSet = new Set(rmDocEvaluations.filter((d) => d.docStatus === 'incomplete' || d.docStatus === 'missing_doc').map((d) => d.docId));
           pdfPreviewStrip.querySelectorAll('[data-preview-page]').forEach((card) => {
-            if (!rmPreviewIssuesOnly) {
-              card.classList.remove('hidden');
-              return;
-            }
+            if (!rmPreviewIssuesOnly) { card.classList.remove('hidden'); return; }
             const docType = card.getAttribute('data-preview-doc');
-            const show = issueDocSet.has(docType) || docType === 'lainnya';
-            card.classList.toggle('hidden', !show);
+            card.classList.toggle('hidden', !(issueDocSet.has(docType) || docType === 'lainnya'));
           });
         }
-
-        if (btnPreviewIssuesOnly) {
-          btnPreviewIssuesOnly.addEventListener('click', () => {
+        if (previewIssuesBtn) {
+          previewIssuesBtn.addEventListener('click', () => {
             rmPreviewIssuesOnly = !rmPreviewIssuesOnly;
-            btnPreviewIssuesOnly.className = rmPreviewIssuesOnly
+            previewIssuesBtn.className = rmPreviewIssuesOnly
               ? 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#ffa575] text-[#0a0a0d]'
               : 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
             applyPreviewIssueFilter();
           });
         }
-
-        if (btnClearPageSearch) {
-          btnClearPageSearch.addEventListener('click', () => {
-            pageSearchInputEl.value = '';
-            renderPageSearchResults();
-          });
-        }
-
+        if (pageSearchInputEl) pageSearchInputEl.addEventListener('input', renderPageSearchResults);
+        if (btnClearPageSearch) btnClearPageSearch.addEventListener('click', () => { pageSearchInputEl.value = ''; renderPageSearchResults(); });
         if (btnSortIssues) {
           btnSortIssues.addEventListener('click', () => {
             rmSortIssuesFirst = !rmSortIssuesFirst;
-            btnSortIssues.className = rmSortIssuesFirst
-              ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]'
-              : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
+            btnSortIssues.className = rmSortIssuesFirst ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#d8ff4f] text-[#0a0a0d]' : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
             renderRmResults();
           });
         }
-
         if (btnHideComplete) {
           btnHideComplete.addEventListener('click', () => {
             rmHideCompleteDocs = !rmHideCompleteDocs;
-            btnHideComplete.className = rmHideCompleteDocs
-              ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#c7a7ff] text-[#0a0a0d]'
-              : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
+            btnHideComplete.className = rmHideCompleteDocs ? 'text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#c7a7ff] text-[#0a0a0d]' : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-zinc-300 border border-white/10';
             renderRmResults();
           });
         }
-
         if (btnToggleDocsLayout) {
           btnToggleDocsLayout.addEventListener('click', () => {
             rmDocsLayoutMode = rmDocsLayoutMode === 'stack' ? 'grid' : 'stack';
@@ -3163,12 +2505,8 @@
             renderRmResults();
           });
         }
-
         if (btnClearDocFocus) {
-          btnClearDocFocus.addEventListener('click', () => {
-            rmFocusedDocId = null;
-            renderRmResults();
-          });
+          btnClearDocFocus.addEventListener('click', () => { rmFocusedDocId = null; renderRmResults(); });
         }
 
         async function extractPdfPagesAccurate(arrayBuffer) {
@@ -3484,12 +2822,8 @@
           splitCanvasEl.height = Math.round(vp.height);
           await page.render({ canvasContext: splitCanvasEl.getContext('2d'), viewport: vp }).promise;
         }
-
         function setSplitView(active) {
-          if (active && !rmActivePdfDoc) {
-            showToast('Unggah file PDF terlebih dahulu untuk memakai Mode Layar Pisah.', 'info');
-            return;
-          }
+          if (active && !rmActivePdfDoc) { showToast('Unggah file PDF terlebih dahulu untuk memakai Mode Layar Pisah.', 'info'); return; }
           rmSplitViewActive = !!active;
           if (splitContainerEl && splitPdfPaneEl && splitAuditPaneEl) {
             if (rmSplitViewActive) {
@@ -3509,13 +2843,9 @@
               : 'text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#1a1a24] hover:bg-[#252534] text-[#a8dcff] border border-[#a8dcff]/30';
           }
         }
-
         async function openPdfZoomModal(pageNum, forceModal = false) {
           if (!rmActivePdfDoc) return;
-          if (rmSplitViewActive && !forceModal) {
-            await renderSplitPage(pageNum);
-            return;
-          }
+          if (rmSplitViewActive && !forceModal) { await renderSplitPage(pageNum); return; }
           if (!zoomModal || !zoomCanvas) return;
           rmZoomPageNum = Math.max(1, Math.min(rmActivePdfDoc.numPages, pageNum));
           const targetName = rmZoomTargetDocId && RM_DOC_MAP[rmZoomTargetDocId] ? ` (${RM_DOC_MAP[rmZoomTargetDocId].shortName})` : '';
@@ -3542,42 +2872,25 @@
         if (btnSplitClose) btnSplitClose.addEventListener('click', () => setSplitView(false));
         if (btnSplitPrev) btnSplitPrev.addEventListener('click', () => { if (rmActivePdfDoc && rmSplitPageNum > 1) renderSplitPage(rmSplitPageNum - 1); });
         if (btnSplitNext) btnSplitNext.addEventListener('click', () => { if (rmActivePdfDoc && rmSplitPageNum < rmActivePdfDoc.numPages) renderSplitPage(rmSplitPageNum + 1); });
-        if (btnSplitRotate) {
-          btnSplitRotate.addEventListener('click', () => {
-            rmPageRotations[rmSplitPageNum] = ((rmPageRotations[rmSplitPageNum] || 0) + 90) % 360;
-            renderSplitPage(rmSplitPageNum);
-          });
-        }
-        if (btnZoomRotate) {
-          btnZoomRotate.addEventListener('click', () => {
-            rmPageRotations[rmZoomPageNum] = ((rmPageRotations[rmZoomPageNum] || 0) + 90) % 360;
-            openPdfZoomModal(rmZoomPageNum, true);
-          });
-        }
-        if (quickNoteInputEl) {
-          quickNoteInputEl.addEventListener('input', () => {
-            rmCurrentNote = quickNoteInputEl.value || '';
-            if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) {
-              rmBatchRecords[rmActiveBatchIndex].note = rmCurrentNote;
-            }
-          });
-        }
+        if (btnSplitRotate) btnSplitRotate.addEventListener('click', () => { rmPageRotations[rmSplitPageNum] = ((rmPageRotations[rmSplitPageNum] || 0) + 90) % 360; renderSplitPage(rmSplitPageNum); });
+        if (btnZoomRotate) btnZoomRotate.addEventListener('click', () => { rmPageRotations[rmZoomPageNum] = ((rmPageRotations[rmZoomPageNum] || 0) + 90) % 360; openPdfZoomModal(rmZoomPageNum, true); });
+        if (quickNoteInputEl) quickNoteInputEl.addEventListener('input', () => {
+          rmCurrentNote = quickNoteInputEl.value || '';
+          if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) rmBatchRecords[rmActiveBatchIndex].note = rmCurrentNote;
+        });
         if (btnCloseZoom) btnCloseZoom.addEventListener('click', closePdfZoomModal);
-        if (btnZoomPrev) btnZoomPrev.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1); });
-        if (btnZoomNext) btnZoomNext.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1); });
+        if (btnZoomPrev) btnZoomPrev.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1, true); });
+        if (btnZoomNext) btnZoomNext.addEventListener('click', () => { if (rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1, true); });
         if (zoomModal) zoomModal.addEventListener('click', (e) => { if (e.target === zoomModal) closePdfZoomModal(); });
         window.addEventListener('keydown', (e) => {
           if (!zoomModal || zoomModal.classList.contains('hidden')) return;
           if (e.key === 'Escape') closePdfZoomModal();
-          else if (e.key === 'ArrowLeft' && rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1);
-          else if (e.key === 'ArrowRight' && rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1);
+          else if (e.key === 'ArrowLeft' && rmActivePdfDoc && rmZoomPageNum > 1) openPdfZoomModal(rmZoomPageNum - 1, true);
+          else if (e.key === 'ArrowRight' && rmActivePdfDoc && rmZoomPageNum < rmActivePdfDoc.numPages) openPdfZoomModal(rmZoomPageNum + 1, true);
         });
         if (btnOpenTtdPicker) {
           btnOpenTtdPicker.addEventListener('click', () => {
-            if (!rmActivePdfDoc) {
-              showToast('Unggah file PDF terlebih dahulu untuk memilih area TTD.', 'info');
-              return;
-            }
+            if (!rmActivePdfDoc) { showToast('Unggah file PDF terlebih dahulu untuk memilih area TTD.', 'info'); return; }
             rmZoomTargetDocId = rmActiveTtdDocId;
             const info = rmActiveTtdDocId ? rmDocSigMap[rmActiveTtdDocId] : null;
             openPdfZoomModal((info && info.pageNum) || rmActivePdfDoc.numPages, true);
@@ -3722,7 +3035,6 @@
             <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Perlu Dilengkapi</p><p class="text-base font-black text-rose-400">${totalFiles - passFiles}</p></div>
             <div class="rounded-xl bg-[#151520] border border-white/5 p-2.5"><p class="text-[10px] text-zinc-400">Rata-rata Skor</p><p class="text-base font-black text-[#d8ff4f]">${avgPct}%</p></div>
           `;
-
           if (btnBatchPrev) btnBatchPrev.disabled = rmActiveBatchIndex <= 0;
           if (btnBatchNext) btnBatchNext.disabled = rmActiveBatchIndex >= totalFiles - 1;
 
@@ -3734,9 +3046,7 @@
               : '<span class="text-emerald-300 font-bold">Lengkap semua</span>';
             return `
               <tr class="${isSel ? 'bg-[#1a1d2a]' : (rec.checkedDone ? 'opacity-65' : 'hover:bg-[#14141e]')} transition">
-                <td class="px-3 py-2 text-center">
-                  <input type="checkbox" data-batch-check="${idx}" ${rec.checkedDone ? 'checked' : ''} class="w-4 h-4 rounded accent-[#d8ff4f] cursor-pointer" title="Tandai pasien ini sudah dicek" />
-                </td>
+                <td class="px-3 py-2 text-center"><input type="checkbox" data-batch-check="${idx}" ${rec.checkedDone ? 'checked' : ''} class="w-4 h-4 rounded accent-[#d8ff4f] cursor-pointer" title="Tandai pasien ini sudah dicek" /></td>
                 <td class="px-3 py-2 font-semibold truncate max-w-[180px]" title="${escapeHtmlSafe(rec.fileName)}">${escapeHtmlSafe(rec.fileName)}</td>
                 <td class="px-3 py-2 font-mono-code font-bold ${scoreCls}">${rec.pct}%</td>
                 <td class="px-3 py-2 text-[11px]">${issueHtml}</td>
@@ -3749,14 +3059,10 @@
               </tr>
             `;
           }).join('');
-
           batchTbody.querySelectorAll('[data-batch-check]').forEach((cb) => {
             cb.addEventListener('change', () => {
               const i = Number(cb.getAttribute('data-batch-check'));
-              if (rmBatchRecords[i]) {
-                rmBatchRecords[i].checkedDone = cb.checked;
-                renderBatchTable();
-              }
+              if (rmBatchRecords[i]) { rmBatchRecords[i].checkedDone = cb.checked; renderBatchTable(); }
             });
           });
 
@@ -3791,27 +3097,14 @@
           renderRmResults();
           renderBatchTable();
         }
-
-        if (btnBatchPrev) {
-          btnBatchPrev.addEventListener('click', async () => {
-            if (rmActiveBatchIndex > 0) await openBatchRecord(rmActiveBatchIndex - 1);
-          });
-        }
-        if (btnBatchNext) {
-          btnBatchNext.addEventListener('click', async () => {
-            if (rmActiveBatchIndex < rmBatchRecords.length - 1) await openBatchRecord(rmActiveBatchIndex + 1);
-          });
-        }
+        if (btnBatchPrev) btnBatchPrev.addEventListener('click', async () => { if (rmActiveBatchIndex > 0) await openBatchRecord(rmActiveBatchIndex - 1); });
+        if (btnBatchNext) btnBatchNext.addEventListener('click', async () => { if (rmActiveBatchIndex < rmBatchRecords.length - 1) await openBatchRecord(rmActiveBatchIndex + 1); });
         if (btnBatchMarkNext) {
           btnBatchMarkNext.addEventListener('click', async () => {
             if (rmActiveBatchIndex >= 0 && rmBatchRecords[rmActiveBatchIndex]) {
               rmBatchRecords[rmActiveBatchIndex].checkedDone = true;
-              if (rmActiveBatchIndex < rmBatchRecords.length - 1) {
-                await openBatchRecord(rmActiveBatchIndex + 1);
-              } else {
-                renderBatchTable();
-                showToast('Semua pasien dalam batch ini sudah ditandai selesai dicek!', 'success');
-              }
+              if (rmActiveBatchIndex < rmBatchRecords.length - 1) await openBatchRecord(rmActiveBatchIndex + 1);
+              else { renderBatchTable(); showToast('Semua pasien dalam batch ini sudah ditandai selesai dicek!', 'success'); }
             }
           });
         }
@@ -4106,6 +3399,7 @@
             splitCanvasEl.width = 1;
             splitCanvasEl.height = 1;
           }
+          if (quickPatientStripEl) { quickPatientStripEl.innerHTML = ''; quickPatientStripEl.classList.add('hidden'); }
           textInputEl.value = '';
           fileInputEl.value = '';
           fileStatusEl.textContent = 'Otomatis mendeteksi berkas per halaman · 0% upload ke server';
@@ -4118,7 +3412,6 @@
           if (resultArea) resultArea.classList.add('hidden');
           if (anomalyBox) anomalyBox.classList.add('hidden');
           if (checklistEl) checklistEl.innerHTML = '';
-          if (quickPatientStripEl) { quickPatientStripEl.innerHTML = ''; quickPatientStripEl.classList.add('hidden'); }
           if (docsGridEl) docsGridEl.innerHTML = '';
           if (docSummaryStatsEl) docSummaryStatsEl.innerHTML = '';
           if (ttdDocSelect) ttdDocSelect.innerHTML = '';
@@ -4278,7 +3571,6 @@
                 page.drawText(cleanAscii('Catatan Petugas: ' + rmCurrentNote.trim()).slice(0, 92), { x: marginX, y, size: 8.5, font: fontBold, color: rgb(0.2, 0.25, 0.45) });
                 y -= 16;
               }
-
               if (rmLastAnomalies.length) {
                 ensureSpace(30 + rmLastAnomalies.length * 14);
                 page.drawText('PERINGATAN ANOMALI & CEK LOGIKA:', { x: marginX, y, size: 9, font: fontBold, color: rgb(0.75, 0.12, 0.22) });
